@@ -155,6 +155,7 @@ details.help p{margin:0;color:var(--mut)}
     <div class="row"><button class="b2" id="test">Tester la voix</button><button class="b2" id="reset">Réglages par défaut</button></div>
     <details class="help"><summary>Obtenir une voix plus naturelle</summary>
       <ul>
+        <li><b>Voix Azure :</b> si elles apparaissent dans la liste (Denise, Henri, Éloïse…), ce sont les plus naturelles, sur tous les appareils. Il faut Internet.</li>
         <li><b>Ordinateur Windows :</b> ouvrez la page dans <b>Microsoft Edge</b> et choisissez une voix « Denise », « Vivienne » ou « Henri » (Natural). Ce sont les voix les plus naturelles ; il faut Internet.</li>
         <li><b>Chrome :</b> choisissez « Google français ».</li>
         <li><b>iPad / Mac :</b> Réglages › Accessibilité › Contenu énoncé › Voix › Français : téléchargez « Amélie » ou « Thomas » en version <i>améliorée</i> ou <i>premium</i>, puis rechargez la page.</li>
@@ -162,7 +163,7 @@ details.help p{margin:0;color:var(--mut)}
       </ul>
       <p>La page choisit toute seule la meilleure voix française trouvée sur l'appareil.</p>
     </details>
-    <p class="note">Découpage en syllabes écrites, automatique : quelques mots peuvent être mal coupés. Les réglages et le texte restent sur cet appareil.</p>
+    <p class="note">Découpage en syllabes écrites, automatique : quelques mots peuvent être mal coupés. Les réglages et le texte restent sur cet appareil. Avec une voix Azure, le texte lu est envoyé au service vocal de Microsoft pour être prononcé.</p>
   </aside>
 </main>
 
@@ -281,7 +282,7 @@ $('cbd').addEventListener('change',e=>{st.bd=e.target.checked;apply();});
 $('cpq').addEventListener('change',e=>{st.pq=e.target.checked;apply();});
 $('syMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;apply();}});
 $('paper').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.paper=b.dataset.v;apply();}});
-$('reset').addEventListener('click',()=>{st={...DEF};apply();loadVoices();});
+$('reset').addEventListener('click',()=>{st={...DEF};apply();loadVoices();save();});
 new MutationObserver(apply).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
 const ro=new ResizeObserver(()=>layoutLines());ro.observe(out);
@@ -297,6 +298,37 @@ $('sample').addEventListener('click',()=>{$('src').value=SAMPLE;});
 
 /* ---------- voix ---------- */
 const syn=window.speechSynthesis;let voices=[],playing=false,paused=false,sents=[],si=0;
+/* voix Azure : jeton fourni par /api/speech-token, la clé reste sur le serveur */
+const AZ=[['fr-FR-DeniseNeural','Denise'],['fr-FR-HenriNeural','Henri'],['fr-FR-EloiseNeural','Éloïse (voix d\'enfant)'],['fr-FR-VivienneMultilingualNeural','Vivienne'],['fr-FR-RemyMultilingualNeural','Rémy']];
+let azOK=false,azBroken=false,azTok=null,azExp=0,sdkP=null,audio=null,azRun=0,clips=new Map();
+const useAz=()=>azOK&&!azBroken&&$('voice').value.startsWith('az:');
+async function azToken(){
+  if(azTok&&Date.now()<azExp)return azTok;
+  const r=await fetch('/api/speech-token',{cache:'no-store'});if(!r.ok)throw new Error('jeton '+r.status);
+  azTok=await r.json();azExp=Date.now()+8*60e3;return azTok;}
+function loadSdk(){return sdkP||(sdkP=new Promise((res,rej)=>{
+  if(window.SpeechSDK)return res(window.SpeechSDK);
+  const s=document.createElement('script');s.src='/vendor/speech-sdk.min.js';
+  s.onload=()=>res(window.SpeechSDK);s.onerror=()=>{sdkP=null;rej(new Error('sdk'));};document.head.appendChild(s);}));}
+async function azSynth(str,vn){
+  const [S,t]=await Promise.all([loadSdk(),azToken()]);
+  const cfg=S.SpeechConfig.fromAuthorizationToken(t.token,t.region);
+  cfg.speechSynthesisVoiceName=vn;cfg.speechSynthesisOutputFormat=S.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+  const z=new S.SpeechSynthesizer(cfg,null),bounds=[];
+  z.wordBoundary=(_,e)=>{if(e.boundaryType===undefined||e.boundaryType===S.SpeechSynthesisBoundaryType.Word)bounds.push({t:e.audioOffset/1e7,o:e.textOffset});};
+  return new Promise((res,rej)=>z.speakTextAsync(str,r=>{z.close();
+      if(r.reason===S.ResultReason.SynthesizingAudioCompleted)res({url:URL.createObjectURL(new Blob([r.audioData],{type:'audio/mpeg'})),bounds});
+      else rej(new Error(r.errorDetails||'synthèse'));},
+    err=>{z.close();rej(new Error(String(err)));}));}
+function azPlay(clip,onOff,rate){return new Promise((res,rej)=>{
+  const a=new Audio(clip.url);audio=a;a.playbackRate=rate;a.preservesPitch=true;let raf=0;
+  const tick=()=>{if(a!==audio||a.paused)return;let b=null;for(const x of clip.bounds)if(x.t<=a.currentTime+0.05)b=x;if(b&&onOff)onOff(b.o);raf=requestAnimationFrame(tick);};
+  a.onplay=()=>{cancelAnimationFrame(raf);tick();};a.onended=()=>{cancelAnimationFrame(raf);res();};
+  a.onerror=()=>{cancelAnimationFrame(raf);rej(new Error('audio'));};a.play().catch(rej);});}
+function azFail(e){
+  console.warn('Voix Azure indisponible',e);azBroken=true;
+  $('vmsg').textContent="La voix Azure ne répond pas : la voix de l'appareil prend le relais.";
+  if(playing&&syn){speakNext();}else stopSpeech();}
 function vScore(v){const n=v.name;let sc=0;
   if(/natural|neural|online/i.test(n))sc+=100;
   if(/premium|enhanced|améliorée|amélioré|siri/i.test(n))sc+=80;
@@ -306,18 +338,28 @@ function vScore(v){const n=v.name;let sc=0;
   if(/fr[-_]FR/i.test(v.lang))sc+=10;
   return sc;}
 function loadVoices(){
-  if(!syn)return;const all=syn.getVoices();voices=all.filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
+  const all=syn?syn.getVoices():[];voices=all.filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
   const list=voices.length?voices:all;
-  $('voice').innerHTML=list.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft /,'').replace(/ - French.*$/,''))}${i===0&&voices.length?' (recommandée)':''} · ${esc(v.lang)}</option>`).join('');
-  if(!voices.length)$('vmsg').textContent=list.length?"Aucune voix française sur cet appareil : voir « Obtenir une voix plus naturelle ».":'Chargement des voix…';
+  const dev=list.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft /,'').replace(/ - French.*$/,''))}${i===0&&voices.length&&!azOK?' (recommandée)':''} · ${esc(v.lang)}</option>`).join('');
+  const az=azOK&&!azBroken?`<optgroup label="Voix Azure (naturelles, Internet)">${AZ.map(([id,n],i)=>`<option value="az:${id}">${esc(n)}${i===0?' (recommandée)':''}</option>`).join('')}</optgroup>`:'';
+  $('voice').innerHTML=az+(az&&dev?`<optgroup label="Voix de l'appareil">${dev}</optgroup>`:dev);
+  const vals=[...$('voice').options].map(o=>o.value);
+  if(st.voice&&vals.includes(st.voice))$('voice').value=st.voice;else if(vals[0])$('voice').value=vals[0];
+  if(azBroken)return;
+  if(useAz())$('vmsg').textContent='';
+  else if(!voices.length)$('vmsg').textContent=list.length?"Aucune voix française sur cet appareil : voir « Obtenir une voix plus naturelle ».":(syn?'Chargement des voix…':"La lecture à voix haute n'est pas disponible dans ce navigateur.");
   else $('vmsg').textContent=vScore(voices[0])>=60?'':"Les voix de cet appareil sont basiques : voir « Obtenir une voix plus naturelle ».";
-  if(st.voice&&list.some(v=>v.name===st.voice))$('voice').value=st.voice;else if(list[0])$('voice').value=list[0].name;
 }
-function voice(){const n=$('voice').value;return syn.getVoices().find(v=>v.name===n);}
-$('voice').addEventListener('change',e=>{st.voice=e.target.value;save();});
-$('test').addEventListener('click',()=>{if(!syn)return;stopSpeech();syn.speak(utter("Bonjour ! Je vais t'aider à lire. Le petit bateau danse sur les vagues."));});
-if(!syn){['play','stop'].forEach(id=>$(id).disabled=true);$('vmsg').textContent="La lecture à voix haute n'est pas disponible dans ce navigateur.";}
-else{loadVoices();syn.addEventListener?syn.addEventListener('voiceschanged',loadVoices):(syn.onvoiceschanged=loadVoices);}
+function voice(){const n=$('voice').value;return syn.getVoices().find(v=>v.name===n)||voices[0];}
+$('voice').addEventListener('change',e=>{st.voice=e.target.value;save();loadVoices();});
+function sayOnce(str,k,rate){
+  stopSpeech();if(k!=null)mark(k);
+  if(useAz()){const run=azRun;azSynth(str,$('voice').value.slice(3)).then(c=>run===azRun?azPlay(c,null,rate).finally(()=>{URL.revokeObjectURL(c.url);if(run===azRun)mark(null);}):null).catch(e=>{if(run===azRun){azFail(e);sayOnce(str,k,rate);}});return;}
+  if(!syn)return;const u=utter(str);u.rate=rate;u.onend=()=>mark(null);syn.speak(u);}
+$('test').addEventListener('click',()=>sayOnce("Bonjour ! Je vais t'aider à lire. Le petit bateau danse sur les vagues.",null,st.rate));
+if(syn){loadVoices();syn.addEventListener?syn.addEventListener('voiceschanged',loadVoices):(syn.onvoiceschanged=loadVoices);}
+else{['play','stop'].forEach(id=>$(id).disabled=true);loadVoices();}
+azToken().then(()=>{azOK=true;$('play').disabled=false;loadVoices();}).catch(()=>{});
 function utter(s){const u=new SpeechSynthesisUtterance(s);const v=voice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='fr-FR';u.rate=st.rate;return u;}
 function buildSentences(fromTok){
   sents=[];let s={str:'',map:[]};
@@ -332,21 +374,40 @@ function buildSentences(fromTok){
 }
 function mark(k){out.querySelectorAll('.w.rd').forEach(e=>e.classList.remove('rd'));if(k==null)return;const el=out.querySelector(`[data-k="${k}"]`);if(!el)return;el.classList.add('rd');
   if(lineMode){const li=lineOf(el);if(li>=0&&li!==cur){cur=li;showLine(true);}}}
+const wordAt=(S,o)=>{let m=S.map[0];for(const x of S.map)if(x.at<=o)m=x;return m.k;};
+function getClip(i,vn){if(!clips.has(i))clips.set(i,azSynth(sents[i].str,vn));return clips.get(i);}
+async function speakAz(run){
+  const vn=$('voice').value.slice(3);
+  while(playing&&run===azRun&&si<sents.length){
+    const S=sents[si];mark(S.map[0].k);
+    let clip;try{clip=await getClip(si,vn);}catch(e){if(run===azRun)azFail(e);return;}
+    while(paused&&run===azRun)await new Promise(r=>setTimeout(r,150));
+    if(!playing||run!==azRun)return;
+    if(si+1<sents.length)getClip(si+1,vn).catch(()=>{});
+    try{await azPlay(clip,o=>mark(wordAt(S,o)),st.rate);}catch(e){if(run===azRun)azFail(e);return;}
+    URL.revokeObjectURL(clip.url);if(run!==azRun)return;si++;
+  }
+  if(run===azRun&&playing)stopSpeech();
+}
 function speakNext(){
-  if(!playing)return;if(si>=sents.length){stopSpeech();return;}
+  if(!playing)return;if(useAz()){speakAz(azRun);return;}
+  if(!syn){stopSpeech();return;}
+  if(si>=sents.length){stopSpeech();return;}
   const S=sents[si],u=utter(S.str);mark(S.map[0].k);
-  u.onboundary=e=>{if(e.name&&e.name!=='word')return;let m=S.map[0];for(const x of S.map)if(x.at<=e.charIndex)m=x;mark(m.k);};
+  u.onboundary=e=>{if(e.name&&e.name!=='word')return;mark(wordAt(S,e.charIndex));};
   u.onend=()=>{si++;speakNext();};u.onerror=()=>{if(playing){si++;speakNext();}};
   syn.speak(u);
 }
 function setBtns(){$('playLb').textContent=playing&&!paused?'Pause':(paused?'Reprendre':'Lire');$('stop').disabled=!playing;
   $('play').querySelector('svg').innerHTML=playing&&!paused?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 4.5v15l12.5-7.5z"/>';}
-function stopSpeech(){playing=false;paused=false;if(syn)syn.cancel();mark(null);setBtns();}
+function stopSpeech(){playing=false;paused=false;azRun++;if(audio){audio.pause();audio=null;}
+  clips.forEach(p=>p.then(c=>URL.revokeObjectURL(c.url)).catch(()=>{}));clips=new Map();
+  if(syn)syn.cancel();mark(null);setBtns();}
 $('play').addEventListener('click',()=>{
-  if(!syn)return;
-  if(playing&&!paused){syn.pause();paused=true;setBtns();return;}
-  if(paused){syn.resume();paused=false;setBtns();return;}
-  syn.cancel();let from=0;
+  if(!syn&&!useAz())return;
+  if(playing&&!paused){if(audio)audio.pause();if(syn)syn.pause();paused=true;setBtns();return;}
+  if(paused){paused=false;if(audio)audio.play();if(syn)syn.resume();setBtns();return;}
+  stopSpeech();let from=0;
   if(lineMode&&lines[cur]){const f=lines[cur].els.find(e=>e.classList.contains('w'));if(f)from=+f.dataset.k;}
   buildSentences(from);si=0;playing=true;paused=false;setBtns();speakNext();
 });
@@ -354,9 +415,8 @@ $('stop').addEventListener('click',stopSpeech);
 out.addEventListener('click',e=>{
   const w=e.target.closest('.w');if(!w)return;
   if(lineMode){const li=lineOf(w);if(li>=0){cur=li;showLine(false);}}
-  if(!syn||playing)return;
-  syn.cancel();const u=utter(toks[+w.dataset.k].s);u.rate=Math.min(st.rate,0.8);
-  mark(+w.dataset.k);u.onend=()=>mark(null);syn.speak(u);
+  if(playing)return;
+  sayOnce(toks[+w.dataset.k].s,+w.dataset.k,Math.min(st.rate,0.8));
 });
 
 /* ---------- ligne par ligne, plein écran, clavier ---------- */
