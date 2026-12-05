@@ -53,3 +53,23 @@ Azure ajoute tout seul un fichier de déploiement dans votre dépôt GitHub et p
 - Les textes collés et les réglages restent sur l'appareil de l'élève (rien n'est envoyé au serveur).
 - La voix vient du navigateur : meilleure dans Edge sous Windows.
 - La page charge ses polices depuis Google Fonts et jsDelivr : il faut Internet.
+
+## Voix Azure (naturelles, gratuites jusqu'à 500 000 caractères par mois)
+La page sait déjà les utiliser. Il suffit de créer la ressource vocale et de donner sa clé au site. La clé reste sur le serveur : elle n'apparaît jamais dans la page.
+
+### 1. Créer la ressource Speech (gratuite)
+1. Ouvrez https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices
+2. Groupe de ressources : `rg-education` · Région : **France Central** · Nom : `speech-lecteur` · Niveau tarifaire : **Free F0**.
+3. **Vérifier + créer** › **Créer** › **Accéder à la ressource**.
+4. Menu **Clés et point de terminaison** : notez la **Clé 1** (sans la partager) et l'**Emplacement/Région** (ex. `francecentral`).
+
+### 2. Donner la clé au site
+1. Ouvrez la Static Web App `lecteur-adapte` › **Paramètres** › **Variables d'environnement** › onglet **Production**.
+2. **Ajouter** : nom `SPEECH_KEY`, valeur = la Clé 1.
+3. **Ajouter** : nom `SPEECH_REGION`, valeur = la région (ex. `francecentral`).
+4. **Appliquer** / **Enregistrer**.
+
+### 3. Vérifier
+- Rechargez le site : la liste « Voix française » commence par **Voix Azure** (Denise, Henri, Éloïse…).
+- Si le quota gratuit est atteint ou qu'Internet coupe, la page reprend automatiquement la voix de l'appareil.
+- Le niveau F0 s'arrête au quota : il ne facture jamais.
