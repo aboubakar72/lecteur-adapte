@@ -101,7 +101,7 @@ body.focus .doc{flex:1;width:100%;font-size:calc(var(--fs) * 1.15);padding-top:c
  <div class="prog"><i id="pg"></i></div>
  <article class="doc" id="doc"></article>
 </section>
-<p class="hint" style="margin-top:10px">Astuce : clique sur un mot pour lire à partir de là. Touches : Espace lire/pause · ← → phrase · + − vitesse · F plein écran. Dans Microsoft Edge, les voix « Natural » sont les plus agréables et suivent le mieux le surlignage.</p>
+<p class="hint" style="margin-top:10px">Astuce : clique sur un mot pour lire à partir de là. Touches : Espace lire/pause · ← → phrase · + − vitesse · F plein écran. Les voix Azure (Denise, Jenny…) sont les plus naturelles et suivent le surlignage mot à mot sur tous les appareils ; en mode auto, chaque paragraphe est lu en français ou en anglais selon sa langue. Avec une voix Azure, le texte lu est envoyé au service vocal de Microsoft.</p>
 </div>
 
 <script>
@@ -128,8 +128,9 @@ function md(t){return t.replace(/^---\n[\s\S]*?\n---\n/,'').replace(/```[\s\S]*?
  .replace(/^>\s*\[!(\w+)\]/gm,(m,k)=>k[0]+k.slice(1).toLowerCase()+':').replace(/^>\s?/gm,'').replace(/<[^>]+>/g,'').replace(/`([^`]*)`/g,'$1').replace(/(\*\*|__)(.*?)\1/g,'$2')
  .replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/^\s*\|(.*)\|\s*$/gm,(m,r)=>r.split('|').map(x=>x.trim()).filter(Boolean).join(', ')+'.').replace(/^\s*:::.*$/gm,'')}
 
-function detect(t){const s=' '+t.toLowerCase().slice(0,4000)+' ';const c=r=>(s.match(r)||[]).length;
- return c(/ (le|la|les|des|est|une|et|pour|avec|dans) /g)>c(/ (the|and|is|of|to|with|for|in) /g)?'fr':'en'}
+function detect(t,def){const s=' '+t.toLowerCase().replace(/[^a-zà-ÿœ']+/g,' ').slice(0,4000)+' ';const c=r=>(s.match(r)||[]).length;
+ const f=c(/ (le|la|les|des|est|une|et|pour|avec|dans|du|au|qui|que|sur|pas|il|elle|nous|vous) /g),e=c(/ (the|and|is|of|to|with|for|in|are|this|that|it|you|on|be|can|your) /g);
+ return f>e?'fr':e>f?'en':(def||'fr')}
 
 function blocks(t){t=t.replace(/\r/g,'').replace(/(\w)-\n(\w)/g,'$1$2');const out=[];let p=[];
  const flush=()=>{if(p.length){out.push({k:'p',t:p.join(' ')});p=[]}};
@@ -141,11 +142,11 @@ function blocks(t){t=t.replace(/\r/g,'').replace(/(\w)-\n(\w)/g,'$1$2');const ou
  flush();return out.filter(b=>b.t.trim())}
 
 function load(text,title,keepPos){
- stop();docText=text;docTitle=title||'';lang=detect(text);
+ stop();docText=text;docTitle=title||'';lang=detect(text,'fr');let prevL=lang;const seenL=new Set();
  const bl=blocks(text);words=[];let h='';let inList=false;
  if(title)h+=`<p class="dt">${esc(title)}</p>`;
- for(const b of bl){const ws=b.t.split(/\s+/).filter(Boolean);
-  const inner=ws.map((w,j)=>{const i=words.length;words.push({t:w,end:j===ws.length-1||/[.!?:;]["'’”)\]]*$/.test(w)});return `<span class="w" data-i="${i}">${esc(w)}</span>`}).join(' ');
+ for(const b of bl){const ws=b.t.split(/\s+/).filter(Boolean);const L=ws.length>=8?detect(b.t,prevL):prevL;prevL=L;seenL.add(L);
+  const inner=ws.map((w,j)=>{const i=words.length;words.push({t:w,lang:L,end:j===ws.length-1||/[.!?:;]["'’”)\]]*$/.test(w)});return `<span class="w" data-i="${i}">${esc(w)}</span>`}).join(' ');
   if(b.k==='li'&&!inList){h+='<ul>';inList=true}if(b.k!=='li'&&inList){h+='</ul>';inList=false}
   h+=b.k==='h'?`<h2>${inner}</h2>`:b.k==='li'?`<li>${inner}</li>`:`<p>${inner}</p>`}
  if(inList)h+='</ul>';
@@ -154,7 +155,7 @@ function load(text,title,keepPos){
  cur=0;if(keepPos){try{const s=JSON.parse(localStorage.getItem('ml-doc'));if(s&&s.pos<words.length)cur=s.pos}catch(e){}}
  if(cur)mark(cur,true);else prog();
  try{localStorage.setItem('ml-doc',JSON.stringify({text:text.slice(0,300000),title:docTitle,pos:cur}))}catch(e){}
- msg(words.length?`${words.length.toLocaleString('fr')} mots prêts${lang==='en'?' (anglais détecté)':''}. Appuie sur lecture ou clique sur un mot.`:'');
+ msg(words.length?`${words.length.toLocaleString('fr')} mots prêts${seenL.size>1?' (français et anglais détectés)':lang==='en'?' (anglais détecté)':''}. Appuie sur lecture ou clique sur un mot.`:'');
 }
 function savePos(){try{const s=JSON.parse(localStorage.getItem('ml-doc')||'null');if(s){s.pos=cur;localStorage.setItem('ml-doc',JSON.stringify(s))}}catch(e){}}
 
@@ -163,31 +164,70 @@ function mark(i,scroll){if(last)last.classList.remove('on');const el=spans[i];cu
  const r=el.getBoundingClientRect(),H=innerHeight;if(scroll||r.top<H*.22||r.bottom>H*.68)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function prog(){$('#pg').style.width=(words.length?cur/words.length*100:0)+'%'}
 
-function pickVoice(){if(st.voice!=='auto'){const v=voices.find(v=>v.voiceURI===st.voice);if(v)return v}
- const pool=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
- return pool.find(v=>/natural/i.test(v.name))||pool.find(v=>v.localService)||pool[0]||null}
-function loadVoices(){if(!synth)return;voices=synth.getVoices().slice().sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
- $('#voice').innerHTML='<option value="auto">Voix : auto (langue du texte)</option>'+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}</option>`).join('');
- $('#voice').value=voices.some(v=>v.voiceURI===st.voice)?st.voice:'auto'}
+/* Voix Azure : jeton donné par /api/speech-token (la clé reste sur le serveur). Repli : voix de l'appareil. */
+const AZV={fr:[['fr-FR-DeniseNeural','Denise'],['fr-FR-HenriNeural','Henri'],['fr-FR-EloiseNeural','Éloïse (voix d’enfant)'],['fr-FR-VivienneMultilingualNeural','Vivienne (multilingue)'],['fr-FR-RemyMultilingualNeural','Rémy (multilingue)']],
+ en:[['en-US-JennyNeural','Jenny (US)'],['en-US-GuyNeural','Guy (US)'],['en-US-AriaNeural','Aria (US)'],['en-GB-SoniaNeural','Sonia (UK)'],['en-GB-RyanNeural','Ryan (UK)']]};
+let azOK=false,azBroken=false,azTok=null,azExp=0,sdkP=null,audio=null,paused=false,clips=new Map();
+const azOn=()=>azOK&&!azBroken;
+async function azToken(){if(azTok&&Date.now()<azExp)return azTok;const r=await fetch('/api/speech-token',{cache:'no-store'});if(!r.ok)throw new Error('jeton '+r.status);
+ const t=await r.json();if(!t.token)throw new Error('jeton');azTok=t;azExp=Date.now()+8*60e3;return t}
+function loadSdk(){return sdkP||(sdkP=new Promise((res,rej)=>{if(window.SpeechSDK)return res(window.SpeechSDK);const e=document.createElement('script');e.src='/vendor/speech-sdk.min.js';
+ e.onload=()=>res(window.SpeechSDK);e.onerror=()=>{sdkP=null;rej(new Error('sdk'))};document.head.appendChild(e)}))}
+async function azSynth(text,vn){const [S,t]=await Promise.all([loadSdk(),azToken()]);const cfg=S.SpeechConfig.fromAuthorizationToken(t.token,t.region);
+ cfg.speechSynthesisVoiceName=vn;cfg.speechSynthesisOutputFormat=S.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+ const z=new S.SpeechSynthesizer(cfg,null),bounds=[];
+ z.wordBoundary=(_,e)=>{if(e.boundaryType===undefined||e.boundaryType===S.SpeechSynthesisBoundaryType.Word)bounds.push({t:e.audioOffset/1e7,o:e.textOffset})};
+ return new Promise((res,rej)=>z.speakTextAsync(text,r=>{z.close();if(r.reason===S.ResultReason.SynthesizingAudioCompleted)res({url:URL.createObjectURL(new Blob([r.audioData],{type:'audio/mpeg'})),bounds});else rej(new Error(r.errorDetails||'synthèse'))},err=>{z.close();rej(new Error(String(err)))}))}
+function getClip(c,vn){const k=c.s+'|'+c.e+'|'+vn;if(!clips.has(k))clips.set(k,azSynth(c.text,vn));return clips.get(k)}
+function clearClips(){clips.forEach(p=>p.then(c=>URL.revokeObjectURL(c.url)).catch(()=>{}));clips=new Map()}
+function stopAudio(){if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}paused=false}
+function azFail(e){console.warn('Voix Azure indisponible',e);azBroken=true;clearClips();loadVoices();msg("La voix Azure ne répond pas : la voix de l’appareil prend le relais.");if(playing)speakFrom(cur)}
+function devVoice(l){const pool=voices.filter(v=>v.lang.toLowerCase().startsWith(l));return pool.find(v=>/natural/i.test(v.name))||pool.find(v=>v.localService)||pool[0]||null}
+function voiceFor(l){const v=st.voice;
+ if(v.startsWith('az:')&&azOn())return{az:v.slice(3)};
+ if(v!=='auto'&&!v.startsWith('az:')){const d=voices.find(x=>x.voiceURI===v);if(d)return{dev:d}}
+ if(azOn())return{az:AZV[l][0][0]};
+ return{dev:devVoice(l)}}
+function loadVoices(){voices=synth?synth.getVoices().filter(v=>/^(fr|en)/i.test(v.lang)).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)):[];
+ const g=(label,opts)=>opts?`<optgroup label="${label}">${opts}</optgroup>`:'';
+ const az=azOn()?g('Voix Azure · français (naturelles, Internet)',AZV.fr.map(([id,n])=>`<option value="az:${id}">${esc(n)}</option>`).join(''))+g('Voix Azure · anglais (naturelles, Internet)',AZV.en.map(([id,n])=>`<option value="az:${id}">${esc(n)}</option>`).join('')):'';
+ const dev=voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/^Microsoft /,''))} · ${esc(v.lang)}</option>`).join('');
+ $('#voice').innerHTML=`<option value="auto">Voix : auto (français ou anglais selon le paragraphe)</option>`+az+g('Voix de l’appareil',dev);
+ const vals=[...$('#voice').options].map(o=>o.value);$('#voice').value=vals.includes(st.voice)?st.voice:'auto'}
 
-function chunk(i){const offs=[],parts=[];let j=i,len=0;while(j<words.length){offs.push(len);parts.push(words[j].t);len+=words[j].t.length+1;j++;if(words[j-1].end||j-i>=45)break}return{s:i,e:j,text:parts.join(' '),offs}}
+function chunk(i){const offs=[],parts=[],L=words[i].lang;let j=i,len=0;while(j<words.length&&(j===i||words[j].lang===L)){offs.push(len);parts.push(words[j].t);len+=words[j].t.length+1;j++;if(words[j-1].end||j-i>=45)break}return{s:i,e:j,text:parts.join(' '),offs}}
 function clearT(){clearTimeout(timer);timer=null}
-function speakFrom(i){clearT();synth.cancel();if(i>=words.length){playing=false;cur=0;ui();savePos();msg('Terminé. Appuie sur lecture pour recommencer.');return}
- const my=++tok,c=chunk(i);
- setTimeout(()=>{if(my!==tok)return;const u=new SpeechSynthesisUtterance(c.text);u.rate=st.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='fr'?'fr-FR':'en-US';
+const wordOf=(c,o)=>{let k=0;while(k+1<c.offs.length&&c.offs[k+1]<=o)k++;return c.s+k};
+function finish(){playing=false;cur=0;ui();savePos();msg('Terminé. Appuie sur lecture pour recommencer.')}
+function speakFrom(i){clearT();synth&&synth.cancel();stopAudio();if(i>=words.length){finish();return}
+ const my=++tok,c=chunk(i),v=voiceFor(words[i].lang);
+ if(v.az){speakAz(c,v.az,my);return}
+ if(!synth){playing=false;ui();msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');return}
+ setTimeout(()=>{if(my!==tok)return;const u=new SpeechSynthesisUtterance(c.text);u.rate=st.rate;if(v.dev){u.voice=v.dev;u.lang=v.dev.lang}else u.lang=words[i].lang==='fr'?'fr-FR':'en-US';
   seen=false;
-  u.onboundary=e=>{if(my!==tok||(e.name&&e.name!=='word'))return;seen=true;clearT();let k=0;while(k+1<c.offs.length&&c.offs[k+1]<=e.charIndex)k++;mark(c.s+k)};
+  u.onboundary=e=>{if(my!==tok||(e.name&&e.name!=='word'))return;seen=true;clearT();mark(wordOf(c,e.charIndex))};
   u.onstart=()=>{if(my!==tok)return;mark(c.s);timer=setTimeout(()=>{if(my===tok&&!seen)estimate(c,my)},500)};
   u.onend=()=>{if(my!==tok)return;clearT();savePos();if(playing)speakFrom(c.e)};
   u.onerror=e=>{if(my!==tok||e.error==='interrupted'||e.error==='canceled')return;playing=false;ui();msg('Lecture interrompue ('+e.error+'). Essaie une autre voix.')};
   synth.speak(u)},40)}
+async function speakAz(c,vn,my){mark(c.s);let clip;
+ try{clip=await getClip(c,vn)}catch(e){if(my===tok)azFail(e);return}
+ if(my!==tok||!playing)return;
+ if(c.e<words.length){const nv=voiceFor(words[c.e].lang);if(nv.az)getClip(chunk(c.e),nv.az).catch(()=>{})}
+ const a=new Audio(clip.url);audio=a;a.playbackRate=st.rate;a.preservesPitch=true;let raf=0;
+ const tick=()=>{if(a!==audio)return;let b=null;for(const x of clip.bounds)if(x.t<=a.currentTime+.05)b=x;if(b){const k=wordOf(c,b.o);if(k!==cur)mark(k)}raf=requestAnimationFrame(tick)};
+ a.onplay=()=>{cancelAnimationFrame(raf);tick()};
+ a.onended=()=>{cancelAnimationFrame(raf);if(my!==tok)return;clips.delete(c.s+'|'+c.e+'|'+vn);URL.revokeObjectURL(clip.url);audio=null;savePos();if(playing)speakFrom(c.e)};
+ a.onerror=()=>{if(my===tok)azFail(new Error('audio'))};
+ a.play().catch(e=>{if(my===tok)azFail(e)})}
 function estimate(c,my){const t0=performance.now()-500,sch=[];let a=0;
  for(let k=0;k<c.e-c.s;k++){sch.push(a);const w=words[c.s+k].t;a+=((w.length+1)*62+(/[,;:]$/.test(w)?160:0))/st.rate}
  const step=()=>{if(my!==tok||seen)return;const el=performance.now()-t0;let k=0;while(k+1<sch.length&&sch[k+1]<=el)k++;mark(c.s+k);if(k<sch.length-1)timer=setTimeout(step,Math.max(30,sch[k+1]-el))};step()}
 
-function play(){if(!synth){msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');return}if(!words.length){msg('Ajoute d’abord un texte.');return}playing=true;ui();speakFrom(cur)}
-function pause(){playing=false;tok++;clearT();synth&&synth.cancel();ui();savePos()}
-function stop(){pause();if(last)last.classList.remove('on');last=null;cur=0;prog()}
+function play(){if(!synth&&!azOn()){msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');return}if(!words.length){msg('Ajoute d’abord un texte.');return}
+ playing=true;ui();if(paused&&audio){paused=false;audio.play().catch(()=>speakFrom(cur));return}speakFrom(cur)}
+function pause(){playing=false;clearT();if(audio){audio.pause();paused=true}else{tok++;synth&&synth.cancel()}ui();savePos()}
+function stop(){playing=false;tok++;clearT();synth&&synth.cancel();stopAudio();clearClips();ui();if(last)last.classList.remove('on');last=null;cur=0;prog()}
 function sentStart(i){while(i>0&&!words[i-1].end)i--;return i}
 function jump(d){if(!words.length)return;let i=sentStart(cur);if(d<0){if(cur-i<2&&i>0)i=sentStart(i-1)}else{let j=cur;while(j<words.length-1&&!words[j].end)j++;i=Math.min(j+1,words.length-1)}
  if(playing)speakFrom(i);else mark(i,true)}
@@ -195,7 +235,7 @@ function ui(){$('#play').setAttribute('aria-label',playing?'Pause':'Lire');$('#p
  $('#rate').value=st.rate;$('#rv').textContent=(+st.rate).toFixed(2)+'×';document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',+b.dataset.r===+st.rate));
  $('#size').value=st.size;document.documentElement.style.setProperty('--fs',st.size+'px');document.documentElement.style.setProperty('--rf',`'${st.font}'`);$('#font').value=st.font;
  $('#fs').textContent=document.body.classList.contains('focus')?'Quitter le plein écran':'Plein écran'}
-function setRate(r){st.rate=Math.min(2,Math.max(.5,Math.round(r*100)/100));save();ui();if(playing)speakFrom(cur)}
+function setRate(r){st.rate=Math.min(2,Math.max(.5,Math.round(r*100)/100));save();ui();if(audio)audio.playbackRate=st.rate;else if(playing)speakFrom(cur)}
 
 async function needs(k){const src={pdf:['/vendor/pdf.min.js'],docx:['/vendor/mammoth.browser.min.js']}[k];
  for(const url of src){if(document.querySelector(`script[src="${url}"]`))continue;
@@ -241,21 +281,22 @@ $('#presets').innerHTML=[.75,1,1.25,1.5].map(r=>`<button class="pre" data-r="${r
 $('#presets').onclick=e=>{const b=e.target.closest('.pre');if(b)setRate(+b.dataset.r)};
 $('#size').oninput=e=>{st.size=+e.target.value;save();ui()};
 $('#font').onchange=e=>{st.font=e.target.value;save();ui()};
-$('#voice').onchange=e=>{st.voice=e.target.value;save();if(playing)speakFrom(cur)};
+$('#voice').onchange=e=>{st.voice=e.target.value;save();const was=playing;tok++;synth&&synth.cancel();stopAudio();clearClips();if(was)speakFrom(cur)};
 $('#fs').onclick=toggleFs;
 $('#doc').onclick=e=>{const w=e.target.closest('.w');if(!w)return;const i=+w.dataset.i;if(playing)speakFrom(i);else{mark(i);play()}};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
  if(k===' '){e.preventDefault();playing?pause():play()}else if(k==='ArrowRight'){e.preventDefault();jump(1)}else if(k==='ArrowLeft'){e.preventDefault();jump(-1)}
  else if(k==='+'||k==='='){setRate(st.rate+.1)}else if(k==='-'){setRate(st.rate-.1)}else if(k==='f'||k==='F'){toggleFs()}
  else if(k==='Escape'&&document.body.classList.contains('focus')){toggleFs()}});
-addEventListener('pagehide',()=>{savePos();synth&&synth.cancel()});
+addEventListener('pagehide',()=>{savePos();synth&&synth.cancel();stopAudio()});
 
 let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').hidden=false});
 $('#install').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#install').hidden=true};
 addEventListener('appinstalled',()=>{$('#install').hidden=true;msg('MaLecture est installée.')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/malecture-sw.js',{scope:'/malecture'}).catch(()=>{});
 const sp=new URLSearchParams(location.search);
-if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',loadVoices):synth.onvoiceschanged=loadVoices}else msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');
+azToken().then(()=>{azOK=true;loadVoices()}).catch(()=>{});
+if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',loadVoices):synth.onvoiceschanged=loadVoices}else loadVoices();
 ui();
 let saved=null;try{saved=JSON.parse(localStorage.getItem('ml-doc')||'null')}catch(e){}
 const shU=sp.get('url')||((sp.get('text')||'').match(/https?:\/\/\S+/)||[])[0],shT=sp.get('text');
