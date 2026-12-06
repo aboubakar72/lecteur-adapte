@@ -79,6 +79,13 @@ input[type=range]{width:100%;height:32px;accent-color:var(--blue);cursor:pointer
 #vmsg{font-size:13px;color:var(--mut);margin:4px 0 0}
 .priv{font-size:13px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mut);font-size:13px}
+#stage.full{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:10px;overflow:auto}
+#stage.full .bar{border-radius:14px 14px 0 0}
+#stage.full #book{flex:1;display:flex;flex-direction:column;justify-content:center}
+#stage.full .scene{flex:1}
+#stage.full #txt{font-size:calc(var(--fs) * 1.3)}
+#stage.full .pic{max-height:calc(100vh - 220px);width:100%;margin:auto}
+#stage.full #editBtn,#stage.full .hint,#stage.full .picbar,#stage.full>.note,#stage.full #edit{display:none!important}
 @media(max-width:600px){.b .lb{display:none}.b{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -96,7 +103,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
 </header>
 
 <main>
-  <section aria-label="Livre">
+  <section aria-label="Livre" id="stage">
     <div class="bar" role="toolbar" aria-label="Lecture">
       <button class="b main" id="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><span class="lb" id="playLb">Lire</span></button>
       <button class="b" id="stop" aria-label="Arrêter" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
@@ -105,6 +112,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       <button class="b" id="next" aria-label="Page suivante"><svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7z"/></svg></button>
       <span class="sp"></span>
       <button class="b" id="editBtn"><svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l9.9-9.9-2.8-2.8zM19.7 7.1a1 1 0 000-1.4l-1.4-1.4a1 1 0 00-1.4 0l-1.3 1.3 2.8 2.8z"/></svg><span class="lb" id="editLb">Modifier le texte</span></button>
+      <button class="b" id="fsBtn" aria-label="Plein écran" title="Plein écran (Échap pour sortir)"><svg viewBox="0 0 24 24" id="fsIc"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span class="lb" id="fsLb">Plein écran</span></button>
     </div>
     <div id="book">
       <div class="scene">
@@ -127,7 +135,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <button class="b2" id="sample">Remettre l'exemple</button>
       </div>
     </div>
-    <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause.</p>
+    <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause. Bouton plein écran pour projeter (Échap pour sortir).</p>
   </section>
 
   <aside aria-label="Réglages">
@@ -145,6 +153,10 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
     <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
     <label class="chk"><input type="checkbox" id="autoNext"> Tourner la page tout seul</label>
     <h3>Illustrations</h3>
+    <div class="f"><label for="cast">Personnages et décor (pour toutes les images)</label>
+      <textarea id="cast" rows="4" style="min-height:110px;font-size:15px" placeholder="ex. : Paul : petit garçon de 7 ans, cheveux noirs courts, t-shirt jaune"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b2 pri" id="castGo">Appliquer à toutes les images</button><button class="b2" id="castAuto">Proposer</button></div>
+      <p class="note">Décrivez chaque personnage une fois (âge, garçon ou fille, cheveux, vêtements) : la description est ajoutée à chaque image pour garder les mêmes personnages. Le service gratuit ne garantit pas une ressemblance parfaite.</p></div>
     <label class="chk"><input type="checkbox" id="ai"> Créer les images par IA (Internet)</label>
     <p class="priv">Gratuit, sans compte. Pour créer une image, le texte de la page est envoyé au service gratuit <b>Pollinations.ai</b>. N'y mettez pas de nom de famille ni d'information personnelle. Le service gratuit fait environ une image toutes les 45 secondes : préparez le livre avant la classe, les images restent ensuite sur cet appareil. Sans IA, des pictogrammes s'affichent.</p>
     <div class="row"><button class="b2" id="prep">Préparer toutes les images</button><button class="b2" id="clearImg">Effacer les images</button></div>
@@ -164,9 +176,9 @@ Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
 const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
-let st={...DEF},text=SAMPLE,page=0,seeds={},hints={};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};hints=s.hints||{};}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds,hints}))}catch(e){}};
+let st={...DEF},text=SAMPLE,page=0,seeds={},hints={},casts={};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};hints=s.hints||{};casts=s.casts||{};}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds,hints,casts}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -221,14 +233,18 @@ const EMO=[[/bateau|barque|pirogue/,'⛵'],[/poisson/,'🐟'],[/tortue/,'🐢'],
 function emojis(s){const l=s.toLowerCase(),r=[];for(const [re,e] of EMO)if(re.test(l)&&!r.includes(e))r.push(e);return (r.slice(0,4).join('')||'📖');}
 
 /* ---------- images IA gratuites (Pollinations.ai, sans clé) avec cache local ---------- */
-const STYLE="Children's picture book illustration, soft pastel colors, gentle watercolor, simple friendly shapes, warm and kind, safe for young children, no text, no letters, no words";
+const STYLE="Bright vivid colors, clean colorful children's picture book illustration, simple friendly shapes, kind and safe for young children, no text, no letters, no words";
+const EN={pirogue:'wooden pirogue canoe',pirogues:'wooden pirogue canoes',bateau:'boat',bateaux:'boats',barque:'rowing boat',voilier:'sailboat',garçon:'boy',garçons:'boys',fille:'girl',filles:'girls',enfant:'child',enfants:'children',papa:'father',père:'father',maman:'mother',mère:'mother',bébé:'baby',mamie:'grandmother',papi:'grandfather',poisson:'fish',poissons:'fish',tortue:'sea turtle',tortues:'sea turtles',plage:'beach',mer:'sea',lagon:'lagoon',vague:'wave',vagues:'waves',soleil:'sun',lune:'moon',étoile:'star',étoiles:'stars',ciel:'sky',nuage:'cloud',pluie:'rain',maison:'house',école:'school',arbre:'tree',arbres:'trees',cocotier:'coconut palm tree',cocotiers:'coconut palm trees',fleur:'flower',fleurs:'flowers',chat:'cat',chien:'dog',oiseau:'bird',oiseaux:'birds',dodo:'dodo bird',singe:'monkey',poule:'hen',vache:'cow',montagne:'mountain',vélo:'bicycle',bus:'bus',voiture:'car',ballon:'ball',livre:'book',riz:'rice',pain:'bread',gâteau:'cake',mangue:'mango',banane:'banana',table:'table',chapeau:'hat',robe:'dress',chemise:'shirt',filet:'fishing net',canne:'fishing rod',petit:'small',petite:'small',petits:'small',petites:'small',grand:'big',grande:'big',grands:'big',grandes:'big',beau:'beautiful',belle:'beautiful',souriant:'smiling',mauricien:'Mauritian',mauricienne:'Mauritian',ans:'years old',cheveux:'hair',noirs:'black',courts:'short',longs:'long',tresses:'braids',homme:'man',femme:'woman',moustache:'moustache','t':'t',shirt:'shirt',décor:'setting',île:'island',maurice:'Mauritius',turquoise:'turquoise',sable:'sand',souriante:'smiling',content:'happy',contente:'happy',et:'and',avec:'with',dans:'in',sur:'on',sous:'under',près:'near',un:'a',une:'a',des:'some',le:'the',la:'the',les:'the',son:'his',sa:'her',ses:'his'};
+function toEn(t,br=true){return t.replace(/\bde (\d+) ans\b/gi,'$1-year-old').replace(/[A-Za-zÀ-ÿœŒ]+/g,w=>{const l=w.toLowerCase();return COL[l]?(br?'bright ':'')+COL[l]:(EN[l]||w);});}
 const W=768,H=576,GAP=46000;
 const COL={bleu:'blue',bleue:'blue',bleus:'blue',bleues:'blue',rouge:'red',rouges:'red',vert:'green',verte:'green',verts:'green',vertes:'green',jaune:'yellow',jaunes:'yellow',blanc:'white',blanche:'white',blancs:'white',blanches:'white',noir:'black',noire:'black',noirs:'black',noires:'black',rose:'pink',roses:'pink',orange:'orange',violet:'purple',violette:'purple',marron:'brown',gris:'grey',grise:'grey',doré:'golden',dorée:'golden'};
 function colors(t){const w=t.toLowerCase().match(/[a-zà-ÿœ]+/g)||[],SK=/^(petit|petite|petits|petites|grand|grande|grands|grandes|beau|belle|gros|grosse|joli|jolie|très|tout|toute|clair|foncé|vieux|vieille|nouveau|nouvelle)$/,r=[];
   w.forEach((x,i)=>{if(!COL[x])return;let j=i-1;while(j>=0&&(SK.test(w[j])||COL[w[j]]))j--;if(j>=0&&w[j].length>2)r.push(`${w[j]} = ${COL[x]}`);});return [...new Set(r)];}
-function promptOf(p){const k=hash(p),h=(hints[k]||'').trim(),txt=p.replace(/\s+/g,' ').slice(0,300),c=colors(h+' '+txt);
-  return `${STYLE}. Draw exactly what the French text describes, same objects, people and colors.${h?` Main subject (must be visible): ${h}.`:''}${c.length?` Exact colors: ${c.join(', ')}.`:''} Text: ${txt}`;}
-function urlOf(p){const k=hash(p),seed=(k+(seeds[k]||0)*7919)%1000000;
+function promptOf(p){const k=hash(p),h=(hints[k]||'').trim(),txt=p.replace(/\s+/g,' ').slice(0,260).replace(/[.!?…\s]+$/,''),c=colors(h+' '+txt);
+  const cs=c.map(x=>{const [n,col]=x.split(' = ');return `the ${EN[n]||n} is entirely painted bright ${col}`;});
+  const he=h?toEn(h):'',ce=castText()?toEn(castText().replace(/\n+/g,'; '),false):'';
+  return `${he?`${he}. `:''}${cs.length?`Important: ${cs.join(', ')}. `:''}${ce?`Same characters on every page, always drawn identically: ${ce}. `:''}${STYLE}.${he?` Main subject: ${he}.`:''} Scene from a French story: ${txt}${cs.length?`. Again: ${cs.join(', ')}`:''}`;}
+function urlOf(p){const k=hash(p),seed=(hash(text)+(seeds[k]||0)*7919)%1000000; /* même graine pour toutes les pages : style plus régulier */
   return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptOf(p))}?width=${W}&height=${H}&seed=${seed}&nologo=true&safe=true`;}
 let dbP=null;
 function db(){return dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('lecteur-illustre',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
@@ -326,6 +342,36 @@ $('txt').onclick=e=>{const w=e.target.closest('.w');if(!w||playing||!syn)return;
 document.addEventListener('keydown',e=>{if(editing||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
   if(e.key==='ArrowRight')go(page+1);else if(e.key==='ArrowLeft')go(page-1);else if(e.key===' '){e.preventDefault();$('play').click();}});
 
+/* ---------- personnages (cohérence entre les images) ---------- */
+function castText(){return (casts[hash(text)]??autoCast()).trim();}
+function autoCast(){
+  const t=text,L=[],seen=new Set(),low=t.toLowerCase();
+  const STOP=/^(le|la|les|un|une|des|chaque|quand|il|elle|ils|elles|maman|papa|quelle|quel|ce|cet|cette|ces|dans|puis|après|avant|mais|et|alors|ensuite|aujourd|mon|ma|mes|son|sa|ses|leur|nous|vous|je|tu|on|au|aux|en|sur|sous|pour|avec|tout|tous|toute|oui|non|bonjour|soudain|enfin|demain|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|comme|voici|voilà|où|qui|que|quoi|pourquoi|comment)$/i;
+  const re=/(^|[\s'’(«\"-])([A-ZÀ-Ý][a-zà-ÿ]{2,})/g;let m;
+  while((m=re.exec(t))){const n=m[2],before=t.slice(Math.max(0,m.index-4),m.index+m[1].length).toLowerCase();
+    if(seen.has(n)||STOP.test(n)||/(^|\s)(à|en|au)\s*$/.test(before))continue;seen.add(n);
+    const after=t.slice(m.index,m.index+400).toLowerCase(),il=after.search(/\bil\b/),elle=after.search(/\belle\b/);
+    const girl=elle>=0&&(il<0||elle<il);
+    L.push(girl?`${n} : petite fille mauricienne de 7 ans, cheveux noirs en tresses, robe rouge`:`${n} : petit garçon mauricien de 7 ans, cheveux noirs courts, t-shirt jaune`);}
+  if(/\bpapa\b|\bpère\b/.test(low))L.push('papa : homme mauricien, moustache, chemise bleue');
+  if(/\bmaman\b|\bmère\b/.test(low))L.push('maman : femme mauricienne, cheveux longs, robe verte');
+  if(/\bplage|\bmer\b|lagon|bateau|pirogue/.test(low))L.push('décor : île Maurice, mer turquoise, sable blanc, cocotiers');
+  return L.join('\n');}
+function showCast(){$('cast').value=castText();}
+$('castAuto').onclick=()=>{$('cast').value=autoCast();};
+$('castGo').onclick=()=>{casts[hash(text)]=$('cast').value;save();if(!st.ai){st.ai=true;syncUI();}$('img').dataset.u='';showPicture();updatePrep();};
+
+/* ---------- plein écran ---------- */
+const stage=$('stage');let full=false;
+function setFull(on){full=on;stage.classList.toggle('full',on);$('fsLb').textContent=on?'Quitter':'Plein écran';$('fsBtn').setAttribute('aria-label',on?'Quitter le plein écran':'Plein écran');
+  $('fsIc').innerHTML=on?'<path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z"/>':'<path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/>';}
+$('fsBtn').onclick=async()=>{
+  if(!full){if(editing)setEdit(false);setFull(true);try{if(stage.requestFullscreen&&!document.fullscreenElement)await stage.requestFullscreen();}catch(e){}}
+  else{setFull(false);try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}
+};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full&&!document.fullscreenElement)setFull(false);});
+
 /* ---------- réglages ---------- */
 function syncUI(){
   const S=$('txt').style;S.setProperty('--ff',`"${st.font}",Lexend,Verdana,sans-serif`);S.setProperty('--fs',st.fs+'px');S.setProperty('--ls',st.ls+'em');S.setProperty('--ws','.3em');S.setProperty('--lh',st.lh);
@@ -346,11 +392,11 @@ let editing=false;
 function setEdit(on){editing=on;$('edit').classList.toggle('open',on);$('book').style.display=on?'none':'';$('editLb').textContent=on?'Retour au livre':'Modifier le texte';
   if(on){stopSpeech();$('src').value=text;$('src').focus();}}
 $('editBtn').onclick=()=>setEdit(!editing);
-$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();updatePrep();};
+$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();showCast();updatePrep();};
 $('sample').onclick=()=>{$('src').value=SAMPLE;};
 $('fromV1').onclick=()=>{try{const s=JSON.parse(localStorage.getItem('lecteur-dys-v1')||'null');if(s&&s.text){$('src').value=s.text;return;}}catch(e){}$('src').value='';$('src').placeholder="Aucun texte trouvé dans le lecteur classique sur cet appareil.";};
 
-buildPages();syncUI();renderPage();
+buildPages();syncUI();renderPage();showCast();
 }
 </script>
 </body>
