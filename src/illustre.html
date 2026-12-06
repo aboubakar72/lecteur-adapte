@@ -79,6 +79,13 @@ input[type=range]{width:100%;height:32px;accent-color:var(--blue);cursor:pointer
 #vmsg{font-size:13px;color:var(--mut);margin:4px 0 0}
 .priv{font-size:13px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mut);font-size:13px}
+#stage.full{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:10px;overflow:auto}
+#stage.full .bar{border-radius:14px 14px 0 0}
+#stage.full #book{flex:1;display:flex;flex-direction:column;justify-content:center}
+#stage.full .scene{flex:1}
+#stage.full #txt{font-size:calc(var(--fs) * 1.3)}
+#stage.full .pic{max-height:calc(100vh - 220px);width:100%;margin:auto}
+#stage.full #editBtn,#stage.full .hint,#stage.full .picbar,#stage.full>.note,#stage.full #edit{display:none!important}
 @media(max-width:600px){.b .lb{display:none}.b{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -96,7 +103,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
 </header>
 
 <main>
-  <section aria-label="Livre">
+  <section aria-label="Livre" id="stage">
     <div class="bar" role="toolbar" aria-label="Lecture">
       <button class="b main" id="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><span class="lb" id="playLb">Lire</span></button>
       <button class="b" id="stop" aria-label="Arrêter" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
@@ -105,6 +112,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       <button class="b" id="next" aria-label="Page suivante"><svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7z"/></svg></button>
       <span class="sp"></span>
       <button class="b" id="editBtn"><svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l9.9-9.9-2.8-2.8zM19.7 7.1a1 1 0 000-1.4l-1.4-1.4a1 1 0 00-1.4 0l-1.3 1.3 2.8 2.8z"/></svg><span class="lb" id="editLb">Modifier le texte</span></button>
+      <button class="b" id="fsBtn" aria-label="Plein écran" title="Plein écran (Échap pour sortir)"><svg viewBox="0 0 24 24" id="fsIc"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg><span class="lb" id="fsLb">Plein écran</span></button>
     </div>
     <div id="book">
       <div class="scene">
@@ -127,7 +135,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <button class="b2" id="sample">Remettre l'exemple</button>
       </div>
     </div>
-    <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause.</p>
+    <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause. Bouton plein écran pour projeter (Échap pour sortir).</p>
   </section>
 
   <aside aria-label="Réglages">
@@ -325,6 +333,17 @@ $('stop').onclick=stopSpeech;
 $('txt').onclick=e=>{const w=e.target.closest('.w');if(!w||playing||!syn)return;stopSpeech();const k=+w.dataset.k;mark(k);const u=utter(toks[k].s,Math.min(st.rate,0.8));u.onend=()=>mark(null);syn.speak(u);};
 document.addEventListener('keydown',e=>{if(editing||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
   if(e.key==='ArrowRight')go(page+1);else if(e.key==='ArrowLeft')go(page-1);else if(e.key===' '){e.preventDefault();$('play').click();}});
+
+/* ---------- plein écran ---------- */
+const stage=$('stage');let full=false;
+function setFull(on){full=on;stage.classList.toggle('full',on);$('fsLb').textContent=on?'Quitter':'Plein écran';$('fsBtn').setAttribute('aria-label',on?'Quitter le plein écran':'Plein écran');
+  $('fsIc').innerHTML=on?'<path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z"/>':'<path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/>';}
+$('fsBtn').onclick=async()=>{
+  if(!full){if(editing)setEdit(false);setFull(true);try{if(stage.requestFullscreen&&!document.fullscreenElement)await stage.requestFullscreen();}catch(e){}}
+  else{setFull(false);try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}
+};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full&&!document.fullscreenElement)setFull(false);});
 
 /* ---------- réglages ---------- */
 function syncUI(){
