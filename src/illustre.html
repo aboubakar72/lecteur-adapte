@@ -54,7 +54,7 @@ button,select,input,textarea{font:inherit}
 .picbar{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .b2{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:500;cursor:pointer}
 .b2.pri{background:var(--band);border-color:var(--band);color:#fff}
-.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.hint{margin-top:10px}.hint label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}.hrow{display:flex;gap:8px}.hrow input{flex:1;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .dots button{width:16px;height:16px;border-radius:50%;border:2px solid var(--band);background:#fff;padding:0;cursor:pointer}
 .dots button[aria-current=true]{background:var(--band)}
 #edit{display:none;background:var(--tray);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:16px}
@@ -111,7 +111,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <div id="txt" class="sy-col"></div>
         <div>
           <div class="pic" id="pic"><div class="emo" id="emo" aria-hidden="true"></div><img id="img" alt=""><div class="picmsg" id="picmsg"></div></div>
-          <div class="picbar"><button class="b2" id="regen">Autre image</button></div>
+          <div class="picbar"><button class="b2" id="regen">Refaire l'image</button></div>
+          <div class="hint"><label for="hint">Corriger l'image : décrivez ce qu'on doit voir</label>
+            <div class="hrow"><input id="hint" type="text" maxlength="160" placeholder="ex. : un petit bateau bleu, un garçon et son papa"><button class="b2 pri" id="hintGo">Redessiner</button></div></div>
         </div>
       </div>
       <div class="dots" id="dots" aria-label="Pages"></div>
@@ -162,9 +164,9 @@ Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
 const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
-let st={...DEF},text=SAMPLE,page=0,seeds={};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds}))}catch(e){}};
+let st={...DEF},text=SAMPLE,page=0,seeds={},hints={};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};hints=s.hints||{};}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds,hints}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -207,6 +209,7 @@ function renderPage(){
   $('pg').textContent=`Page ${page+1} / ${pages.length}`;
   $('prev').disabled=page===0;$('next').disabled=page>=pages.length-1;
   $('dots').innerHTML=pages.map((_,i)=>`<button aria-label="Page ${i+1}" aria-current="${i===page}" data-i="${i}"></button>`).join('');
+  $('hint').value=hints[hash(p)]||'';
   showPicture();
 }
 function go(i){if(i<0||i>=pages.length)return;page=i;renderPage();}
@@ -220,7 +223,11 @@ function emojis(s){const l=s.toLowerCase(),r=[];for(const [re,e] of EMO)if(re.te
 /* ---------- images IA gratuites (Pollinations.ai, sans clé) avec cache local ---------- */
 const STYLE="Children's picture book illustration, soft pastel colors, gentle watercolor, simple friendly shapes, warm and kind, safe for young children, no text, no letters, no words";
 const W=768,H=576,GAP=46000;
-function promptOf(p){return `${STYLE}. Scene: ${p.replace(/\s+/g,' ').slice(0,320)}`;}
+const COL={bleu:'blue',bleue:'blue',bleus:'blue',bleues:'blue',rouge:'red',rouges:'red',vert:'green',verte:'green',verts:'green',vertes:'green',jaune:'yellow',jaunes:'yellow',blanc:'white',blanche:'white',blancs:'white',blanches:'white',noir:'black',noire:'black',noirs:'black',noires:'black',rose:'pink',roses:'pink',orange:'orange',violet:'purple',violette:'purple',marron:'brown',gris:'grey',grise:'grey',doré:'golden',dorée:'golden'};
+function colors(t){const w=t.toLowerCase().match(/[a-zà-ÿœ]+/g)||[],SK=/^(petit|petite|petits|petites|grand|grande|grands|grandes|beau|belle|gros|grosse|joli|jolie|très|tout|toute|clair|foncé|vieux|vieille|nouveau|nouvelle)$/,r=[];
+  w.forEach((x,i)=>{if(!COL[x])return;let j=i-1;while(j>=0&&(SK.test(w[j])||COL[w[j]]))j--;if(j>=0&&w[j].length>2)r.push(`${w[j]} = ${COL[x]}`);});return [...new Set(r)];}
+function promptOf(p){const k=hash(p),h=(hints[k]||'').trim(),txt=p.replace(/\s+/g,' ').slice(0,300),c=colors(h+' '+txt);
+  return `${STYLE}. Draw exactly what the French text describes, same objects, people and colors.${h?` Main subject (must be visible): ${h}.`:''}${c.length?` Exact colors: ${c.join(', ')}.`:''} Text: ${txt}`;}
 function urlOf(p){const k=hash(p),seed=(k+(seeds[k]||0)*7919)%1000000;
   return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptOf(p))}?width=${W}&height=${H}&seed=${seed}&nologo=true&safe=true`;}
 let dbP=null;
@@ -260,6 +267,8 @@ function showPicture(){
 }
 $('img').onload=e=>e.target.classList.add('ok');
 $('img').onerror=e=>{e.target.classList.remove('ok');if(st.ai)$('picmsg').textContent='Image indisponible : pictogrammes affichés.';};
+$('hintGo').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);hints[k]=$('hint').value.trim();save();showPicture();updatePrep();};
+$('hint').onkeydown=e=>{if(e.key==='Enter')$('hintGo').click();};
 $('regen').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);seeds[k]=(seeds[k]||0)+1;save();showPicture();};
 function updatePrep(){if(!st.ai){$('prepMsg').textContent='';return;}const all=pages.map(urlOf),done=all.filter(u=>mem.has(u)).length;
   $('prepMsg').textContent=done<all.length?`Images prêtes : ${done} / ${all.length}`:(all.length?'Toutes les images sont prêtes.':'');}
