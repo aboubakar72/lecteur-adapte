@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lecteur illustré pour élèves dyslexiques : le texte est lu à voix haute, chaque mot s'allume, et chaque paragraphe reçoit une illustration.">
+<title>Lecteur illustré</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/opendyslexic@5/index.css">
+<style>
+:root{color-scheme:light;--bg:#fbf8f1;--ink:#14203a;--band:#16336f;--tray:#f3f5fa;--line:#d5dbe8;--mut:#4a5672;--acc:#ffd23f;--blue:#1a56db;--card:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:18px max(4vw,16px) 20px}
+.hd{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;justify-content:space-between;max-width:1400px;margin:0 auto}
+header h1{margin:0;font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em}
+header .sig{margin:6px 0 0;color:var(--acc);font-weight:500;font-size:clamp(15px,1.8vw,18px)}
+header a{color:#fff;font-size:15px}
+.mission{max-width:1400px;margin:10px auto 0;color:#d6def0;font-size:14px}.mission span{display:block;max-width:90ch}
+main{max-width:1400px;margin:0 auto;padding:18px max(4vw,16px) 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:var(--band);border-radius:14px 14px 0 0}
+.bar .sp{flex:1}
+button,select,input,textarea{font:inherit}
+.b{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:0 16px;border:0;border-radius:12px;background:#ffffff1f;color:#fff;font-size:16px;font-weight:500;cursor:pointer}
+.b svg{width:22px;height:22px;flex:none;fill:currentColor}
+.b:hover{background:#ffffff33}
+.b.main{background:var(--acc);color:#14203a}
+.b:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#pg{color:#fff;font-variant-numeric:tabular-nums;padding:0 6px}
+#book{background:var(--card);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:clamp(14px,2.4vw,32px)}
+.scene{display:grid;gap:clamp(16px,2.5vw,36px);grid-template-columns:minmax(0,1fr);align-items:center}
+@media(min-width:860px){.scene{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+#txt{font-family:var(--ff);font-size:var(--fs);letter-spacing:var(--ls);word-spacing:var(--ws);line-height:var(--lh);color:#14203a;min-height:6em}
+#txt p{margin:0}
+.sy-col .s:nth-child(odd){color:var(--sa)}
+.sy-col .s:nth-child(even){color:var(--sb)}
+.sy-arc .s{border-bottom:.09em solid var(--sa);border-radius:0 0 50% 50%/0 0 .28em .28em;padding-bottom:.04em;margin:0 .02em}
+.sy-arc .s:nth-child(even){border-bottom-color:var(--sb)}
+.w{cursor:pointer;border-radius:.2em;transition:background .12s,box-shadow .12s}
+.w:hover{background:#1a56db14}
+.w.rd{background:#ffe066;box-shadow:0 0 0 .1em #ffe066}
+.w.done{opacity:.55}
+.pic{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#e7f1ff,#fff3d6);border:2px solid var(--line);display:grid;place-items:center}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.pic img.ok{opacity:1}
+.emo{font-size:clamp(56px,8vw,110px);line-height:1.1;text-align:center;letter-spacing:.08em;padding:12px}
+.picmsg{position:absolute;left:10px;right:10px;bottom:10px;padding:6px 10px;border-radius:10px;background:#ffffffd9;color:#14203a;font-size:13px;text-align:center}
+.picmsg:empty{display:none}
+.picbar{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.b2{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:500;cursor:pointer}
+.b2.pri{background:var(--band);border-color:var(--band);color:#fff}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.dots button{width:16px;height:16px;border-radius:50%;border:2px solid var(--band);background:#fff;padding:0;cursor:pointer}
+.dots button[aria-current=true]{background:var(--band)}
+#edit{display:none;background:var(--tray);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:16px}
+#edit.open{display:block}
+#edit label{font-weight:500;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:280px;font:17px/1.6 Lexend,system-ui,sans-serif;padding:14px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{font-size:13px;color:var(--mut);margin:8px 2px 0}
+aside{background:var(--tray);border:1px solid var(--line);border-radius:14px;padding:18px}
+aside h2{font-size:20px;margin:0 0 4px}
+aside h3{font-size:15px;margin:16px 0 8px;color:var(--mut);font-weight:500}
+.f{margin:0 0 12px}
+.f label{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:4px}
+.f output{color:var(--mut);white-space:nowrap}
+select{width:100%;min-height:44px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue);cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--band);background:var(--band);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--blue)}
+#vmsg{font-size:13px;color:var(--mut);margin:4px 0 0}
+.priv{font-size:13px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mut);font-size:13px}
+@media(max-width:600px){.b .lb{display:none}.b{padding:0 13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div>
+      <h1>Lecteur illustré</h1>
+      <p class="sig">« Apprendre autrement, réussir autrement... mais comme tout le monde. »</p>
+    </div>
+    <a href="/">← Lecteur classique</a>
+  </div>
+  <p class="mission"><span><b>Notre mission :</b> permettre à chaque enfant d'apprendre selon ses capacités, son rythme et son profil cognitif grâce à une plateforme inclusive, personnalisée et assistée par l'IA.</span></p>
+</header>
+
+<main>
+  <section aria-label="Livre">
+    <div class="bar" role="toolbar" aria-label="Lecture">
+      <button class="b main" id="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><span class="lb" id="playLb">Lire</span></button>
+      <button class="b" id="stop" aria-label="Arrêter" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+      <button class="b" id="prev" aria-label="Page précédente"><svg viewBox="0 0 24 24"><path d="M15.5 5l-7 7 7 7z"/></svg></button>
+      <span id="pg" aria-live="polite"></span>
+      <button class="b" id="next" aria-label="Page suivante"><svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7z"/></svg></button>
+      <span class="sp"></span>
+      <button class="b" id="editBtn"><svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l9.9-9.9-2.8-2.8zM19.7 7.1a1 1 0 000-1.4l-1.4-1.4a1 1 0 00-1.4 0l-1.3 1.3 2.8 2.8z"/></svg><span class="lb" id="editLb">Modifier le texte</span></button>
+    </div>
+    <div id="book">
+      <div class="scene">
+        <div id="txt" class="sy-col"></div>
+        <div>
+          <div class="pic" id="pic"><div class="emo" id="emo" aria-hidden="true"></div><img id="img" alt=""><div class="picmsg" id="picmsg"></div></div>
+          <div class="picbar"><button class="b2" id="regen">Autre image</button></div>
+        </div>
+      </div>
+      <div class="dots" id="dots" aria-label="Pages"></div>
+    </div>
+    <div id="edit">
+      <label for="src">Collez ou tapez le texte. Chaque paragraphe devient une page avec son image.</label>
+      <textarea id="src" spellcheck="true"></textarea>
+      <div class="row">
+        <button class="b2 pri" id="apply">Afficher le livre</button>
+        <button class="b2" id="fromV1">Reprendre le texte du lecteur classique</button>
+        <button class="b2" id="sample">Remettre l'exemple</button>
+      </div>
+    </div>
+    <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause.</p>
+  </section>
+
+  <aside aria-label="Réglages">
+    <h2>Réglages</h2>
+    <h3>Écriture</h3>
+    <div class="f"><label for="font">Police</label>
+      <select id="font"><option>Lexend</option><option value="Andika">Andika (b et d bien distincts)</option><option>OpenDyslexic</option><option>Atkinson Hyperlegible</option><option>Verdana</option></select></div>
+    <div class="f"><label for="fs">Taille du texte <output id="o_fs"></output></label><input type="range" id="fs" min="20" max="64" step="2"></div>
+    <div class="f"><label for="ls">Espace entre les lettres <output id="o_ls"></output></label><input type="range" id="ls" min="0" max="0.3" step="0.02"></div>
+    <div class="f"><label for="lh">Espace entre les lignes <output id="o_lh"></output></label><input type="range" id="lh" min="1.4" max="3" step="0.1"></div>
+    <h3>Syllabes</h3>
+    <div class="seg" id="syMode"><button data-v="col">Couleurs</button><button data-v="arc">Arcs</button><button data-v="none">Aucune</button></div>
+    <h3>Voix</h3>
+    <div class="f"><label for="voice">Voix française</label><select id="voice"></select><p id="vmsg"></p></div>
+    <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
+    <label class="chk"><input type="checkbox" id="autoNext"> Tourner la page tout seul</label>
+    <h3>Illustrations</h3>
+    <label class="chk"><input type="checkbox" id="ai"> Créer les images par IA (Internet)</label>
+    <p class="priv">Gratuit, sans compte. Pour créer une image, le texte de la page est envoyé au service gratuit <b>Pollinations.ai</b>. N'y mettez pas de nom de famille ni d'information personnelle. Le service gratuit fait environ une image toutes les 45 secondes : préparez le livre avant la classe, les images restent ensuite sur cet appareil. Sans IA, des pictogrammes s'affichent.</p>
+    <div class="row"><button class="b2" id="prep">Préparer toutes les images</button><button class="b2" id="clearImg">Effacer les images</button></div>
+    <p class="note" id="prepMsg"></p>
+  </aside>
+</main>
+<footer>Meilleure voix : Microsoft Edge sur Windows, voix « Denise » ou « Henri » (Natural). Découpage en syllabes automatique : quelques mots peuvent être mal coupés.</footer>
+
+<script>
+{
+const SAMPLE=`Le bateau de Paul
+
+Paul habite près de la plage, à Mahébourg. Chaque samedi, il part pêcher avec son papa dans un petit bateau bleu.
+
+Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et une tortue qui plonge sous l'eau.
+
+Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
+const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
+const KEY='lecteur-dys-v2';
+let st={...DEF},text=SAMPLE,page=0,seeds={};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- syllabes (même règle que le lecteur classique) ---------- */
+const VOW='aeiouyàâäéèêëîïôöùûüœæ';
+const INSEP=new Set(['bl','cl','fl','gl','pl','br','cr','dr','fr','gr','pr','tr','vr','ch','ph','th','gn','rh']);
+function syllables(word){
+  const w=word.toLowerCase(),n=w.length,t=[];
+  for(let i=0;i<n;i++)t[i]=VOW.includes(w[i])?'V':'C';
+  for(let i=1;i<n;i++){
+    if(w[i]==='u'&&(w[i-1]==='q'||(w[i-1]==='g'&&i+1<n&&'eiéèêy'.includes(w[i+1]))))t[i]='C';
+    if(w[i]==='y'&&t[i-1]==='V'&&i+1<n&&t[i+1]==='V')t[i]='C';
+  }
+  const nuc=[];let i=0;
+  while(i<n){if(t[i]==='V'){let j=i;
+      while(j+1<n&&t[j+1]==='V'&&!((w[j]==='é'&&w[j+1]!=='e')||((w[j+1]==='é'||w[j+1]==='è')&&w[j]!=='e')))j++;
+      nuc.push([i,j]);i=j+1;}else i++;}
+  if(nuc.length<2)return[word];
+  const cuts=[];
+  for(let k=0;k<nuc.length-1;k++){const e=nuc[k][1],s=nuc[k+1][0],c=w.slice(e+1,s);
+    if(c.length===0)cuts.push(s);else if(c.length===1)cuts.push(e+1);else cuts.push(INSEP.has(c.slice(-2))?s-2:s-1);}
+  const res=[];let p=0;for(const c of cuts){res.push(word.slice(p,c));p=c;}res.push(word.slice(p));
+  return res.filter(Boolean);
+}
+
+/* ---------- pages ---------- */
+const WORD=/[A-Za-zÀ-ÖØ-öø-ÿœŒæÆ]+/g;
+let pages=[],toks=[];
+const paras=()=>text.split(/\n\s*\n|\n/).map(p=>p.trim()).filter(Boolean);
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function buildPages(){pages=paras();if(!pages.length)pages=['(Aucun texte)'];if(page>=pages.length)page=pages.length-1;}
+function renderPage(){
+  stopSpeech();
+  const p=pages[page];toks=[];let h='',last=0;
+  const add=(s,isW)=>{const k=toks.length;toks.push({s,w:isW});
+    h+=isW?`<span class="w" data-k="${k}">${syllables(s).map(x=>`<span class="s">${esc(x)}</span>`).join('')}</span>`:esc(s);};
+  p.replace(WORD,(m,off)=>{if(off>last)add(p.slice(last,off),false);add(m,true);last=off+m.length;return m;});
+  if(last<p.length)add(p.slice(last),false);
+  $('txt').innerHTML=`<p>${h}</p>`;
+  $('pg').textContent=`Page ${page+1} / ${pages.length}`;
+  $('prev').disabled=page===0;$('next').disabled=page>=pages.length-1;
+  $('dots').innerHTML=pages.map((_,i)=>`<button aria-label="Page ${i+1}" aria-current="${i===page}" data-i="${i}"></button>`).join('');
+  showPicture();
+}
+function go(i){if(i<0||i>=pages.length)return;page=i;renderPage();}
+$('prev').onclick=()=>go(page-1);$('next').onclick=()=>go(page+1);
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);};
+
+/* ---------- pictogrammes (sans Internet) ---------- */
+const EMO=[[/bateau|barque|pirogue/,'⛵'],[/poisson/,'🐟'],[/tortue/,'🐢'],[/vague|mer\b|océan|lagon|eau/,'🌊'],[/plage|sable/,'🏖️'],[/soleil/,'☀️'],[/lune/,'🌙'],[/étoile/,'⭐'],[/pluie|pleut/,'🌧️'],[/nuage/,'☁️'],[/arbre|forêt/,'🌳'],[/fleur/,'🌸'],[/maison/,'🏠'],[/école|classe|maîtresse|maître/,'🏫'],[/livre|lire|lit\b/,'📖'],[/papa|père/,'👨'],[/maman|mère/,'👩'],[/bébé/,'👶'],[/grand-mère|mamie|grand-père|papi/,'👵'],[/chat\b|chats/,'🐱'],[/chien/,'🐶'],[/oiseau|dodo/,'🐦'],[/singe/,'🐒'],[/poule|poulet/,'🐔'],[/vache/,'🐄'],[/riz/,'🍚'],[/pain/,'🍞'],[/fruit|mangue|banane|ananas|letchi/,'🥭'],[/gâteau/,'🎂'],[/dîner|déjeuner|repas|manger/,'🍽️'],[/vélo/,'🚲'],[/bus|voiture/,'🚌'],[/ballon|foot|jouer|jeu/,'⚽'],[/montagne/,'⛰️'],[/nuit|dormir/,'🌙'],[/pêche|pêcher/,'🎣'],[/fête|anniversaire/,'🎉'],[/ami|copain|copine/,'🤝'],[/cœur|aime|amour/,'❤️'],[/belle|joie|content|heureux|rire/,'😊']];
+function emojis(s){const l=s.toLowerCase(),r=[];for(const [re,e] of EMO)if(re.test(l)&&!r.includes(e))r.push(e);return (r.slice(0,4).join('')||'📖');}
+
+/* ---------- images IA gratuites (Pollinations.ai, sans clé) avec cache local ---------- */
+const STYLE="Children's picture book illustration, soft pastel colors, gentle watercolor, simple friendly shapes, warm and kind, safe for young children, no text, no letters, no words";
+const W=768,H=576,GAP=46000;
+function promptOf(p){return `${STYLE}. Scene: ${p.replace(/\s+/g,' ').slice(0,320)}`;}
+function urlOf(p){const k=hash(p),seed=(k+(seeds[k]||0)*7919)%1000000;
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptOf(p))}?width=${W}&height=${H}&seed=${seed}&nologo=true&safe=true`;}
+let dbP=null;
+function db(){return dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('lecteur-illustre',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
+async function dbGet(k){try{const d=await db();return await new Promise(r=>{const q=d.transaction('img').objectStore('img').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);});}catch(e){return null;}}
+async function dbPut(k,v){try{const d=await db();d.transaction('img','readwrite').objectStore('img').put(v,k);}catch(e){}}
+async function dbClear(){try{const d=await db();d.transaction('img','readwrite').objectStore('img').clear();}catch(e){}}
+const mem=new Map();let queue=[],busy=false,drawing='',nextAt=0,cdTimer=0;
+function want(u,front){if(mem.has(u))return;queue=queue.filter(x=>x!==u);front?queue.unshift(u):queue.push(u);pump();}
+async function pump(){
+  if(busy||!queue.length)return;
+  busy=true;const u=queue[0];
+  const cached=await dbGet(u);
+  if(cached){if(queue[0]===u)queue.shift();mem.set(u,URL.createObjectURL(cached));busy=false;showPicture();pump();return;}
+  const wait=nextAt-Date.now();
+  if(wait>0){busy=false;clearTimeout(cdTimer);cdTimer=setTimeout(pump,Math.min(wait,1000));return;}
+  if(queue[0]!==u||mem.has(u)){busy=false;pump();return;}
+  drawing=u;showPicture();
+  let ok=false,retry=0;
+  try{const r=await fetch(u,{mode:'cors'});
+    if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();await dbPut(u,b);mem.set(u,URL.createObjectURL(b));ok=true;}
+    else retry=(+r.headers.get('retry-after')||45)*1000;}
+  catch(e){mem.set(u,u);ok=true;} /* CORS refusé : on laisse le navigateur charger l'image directement */
+  busy=false;drawing='';nextAt=Date.now()+Math.max(GAP,retry);
+  if(ok)queue=queue.filter(x=>x!==u);
+  showPicture();pump();updatePrep();
+}
+function showPicture(){
+  const p=pages[page],img=$('img');$('emo').textContent=emojis(p);
+  if(!st.ai){img.classList.remove('ok');img.removeAttribute('src');$('picmsg').textContent='';return;}
+  const u=urlOf(p),src=mem.get(u);
+  if(src){if(img.dataset.u!==u){img.classList.remove('ok');img.dataset.u=u;img.src=src;}$('picmsg').textContent='';return;}
+  img.classList.remove('ok');img.dataset.u='';img.removeAttribute('src');
+  want(u,true);
+  const w=Math.ceil((nextAt-Date.now())/1000);
+  $('picmsg').textContent=drawing===u?'L’image se dessine…':(w>0?`Image dans ${w} s…`:'Image en préparation…');
+}
+$('img').onload=e=>e.target.classList.add('ok');
+$('img').onerror=e=>{e.target.classList.remove('ok');if(st.ai)$('picmsg').textContent='Image indisponible : pictogrammes affichés.';};
+$('regen').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);seeds[k]=(seeds[k]||0)+1;save();showPicture();};
+function updatePrep(){if(!st.ai){$('prepMsg').textContent='';return;}const all=pages.map(urlOf),done=all.filter(u=>mem.has(u)).length;
+  $('prepMsg').textContent=done<all.length?`Images prêtes : ${done} / ${all.length}`:(all.length?'Toutes les images sont prêtes.':'');}
+$('prep').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}pages.forEach(p=>want(urlOf(p),false));updatePrep();};
+$('clearImg').onclick=async()=>{await dbClear();mem.forEach(v=>v.startsWith('blob:')&&URL.revokeObjectURL(v));mem.clear();queue=[];$('img').dataset.u='';showPicture();updatePrep();};
+setInterval(()=>{if(st.ai&&!mem.has(urlOf(pages[page])))showPicture();},1000);
+
+/* ---------- voix (navigateur, gratuite) ---------- */
+const syn=window.speechSynthesis;let voices=[],playing=false,paused=false,sents=[],si=0,run=0,est=0;
+function vScore(v){const n=v.name;let sc=0;
+  if(/natural|neural|online/i.test(n))sc+=100;if(/premium|enhanced|améliorée|amélioré|siri/i.test(n))sc+=80;if(/google/i.test(n))sc+=60;
+  if(/denise|vivienne|henri|remy|rémy|eloise|éloise|amélie|thomas|audrey|aurélie/i.test(n))sc+=20;if(/espeak|compact|hortense|julie/i.test(n))sc-=40;
+  if(/fr[-_]FR/i.test(v.lang))sc+=10;return sc;}
+function loadVoices(){
+  const all=syn?syn.getVoices():[];voices=all.filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
+  const list=voices.length?voices:all;
+  $('voice').innerHTML=list.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft /,'').replace(/ - French.*$/,''))}${i===0&&voices.length?' (recommandée)':''}</option>`).join('');
+  if(st.voice&&list.some(v=>v.name===st.voice))$('voice').value=st.voice;
+  $('vmsg').textContent=!syn?"La lecture à voix haute n'est pas disponible dans ce navigateur.":!all.length?'Chargement des voix…':!voices.length?'Aucune voix française sur cet appareil.':vScore(voices[0])>=60?'':'Voix basique : pour une voix naturelle, ouvrez la page dans Microsoft Edge.';
+}
+if(syn){loadVoices();syn.addEventListener('voiceschanged',loadVoices);}else{$('play').disabled=true;loadVoices();}
+$('voice').onchange=e=>{st.voice=e.target.value;save();};
+function utter(s,rate){const u=new SpeechSynthesisUtterance(s);const v=syn.getVoices().find(x=>x.name===$('voice').value)||voices[0];if(v){u.voice=v;u.lang=v.lang;}else u.lang='fr-FR';u.rate=rate;return u;}
+function mark(k){document.querySelectorAll('#txt .w.rd').forEach(e=>{e.classList.remove('rd');if(playing)e.classList.add('done');});if(k==null)return;const el=document.querySelector(`#txt [data-k="${k}"]`);if(el)el.classList.add('rd');}
+function clearDone(){document.querySelectorAll('#txt .w.done').forEach(e=>e.classList.remove('done'));}
+function buildSentences(){sents=[];let s={str:'',map:[]};const close=()=>{if(s.map.length)sents.push(s);s={str:'',map:[]};};
+  toks.forEach((t,k)=>{if(t.w)s.map.push({k,at:s.str.length});s.str+=t.s;if(!t.w&&/[.!?…:;]/.test(t.s))close();});close();}
+const wordAt=(S,o)=>{let m=S.map[0];for(const x of S.map)if(x.at<=o)m=x;return m.k;};
+function speakNext(){
+  if(!playing)return;
+  if(si>=sents.length){
+    if(st.auto&&page<pages.length-1){const r=run;setTimeout(()=>{if(r!==run||!playing)return;page++;renderPageKeep();si=0;buildSentences();speakNext();},700);}
+    else stopSpeech();return;}
+  const S=sents[si],u=utter(S.str,st.rate),r=run;let got=false;mark(S.map[0].k);
+  u.onboundary=e=>{if(r!==run||(e.name&&e.name!=='word'))return;got=true;clearTimeout(est);mark(wordAt(S,e.charIndex));};
+  u.onstart=()=>{ /* certaines voix n'envoient pas la position des mots : on l'estime */
+    clearTimeout(est);let j=0;const step=()=>{if(got||r!==run||!playing||paused)return;if(j<S.map.length){mark(S.map[j].k);const w=toks[S.map[j].k].s;j++;est=setTimeout(step,(140+w.length*70)/st.rate);}};
+    est=setTimeout(()=>{if(!got)step();},450);};
+  u.onend=()=>{if(r!==run)return;clearTimeout(est);si++;speakNext();};
+  u.onerror=()=>{if(r!==run)return;clearTimeout(est);if(playing&&!paused){si++;speakNext();}};
+  syn.speak(u);
+}
+function renderPageKeep(){const p=playing;playing=false;renderPage();playing=p;setBtns();}
+function setBtns(){$('playLb').textContent=playing&&!paused?'Pause':(paused?'Reprendre':'Lire');$('stop').disabled=!playing;
+  $('play').querySelector('svg').innerHTML=playing&&!paused?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 4.5v15l12.5-7.5z"/>';}
+function stopSpeech(){playing=false;paused=false;run++;clearTimeout(est);if(syn)syn.cancel();mark(null);clearDone();setBtns();}
+$('play').onclick=()=>{
+  if(!syn)return;
+  if(playing&&!paused){paused=true;run++;clearTimeout(est);syn.cancel();setBtns();return;} /* pause = on reprendra au début de la phrase */
+  if(paused){paused=false;run++;setBtns();speakNext();return;}
+  stopSpeech();buildSentences();si=0;playing=true;setBtns();speakNext();
+};
+$('stop').onclick=stopSpeech;
+$('txt').onclick=e=>{const w=e.target.closest('.w');if(!w||playing||!syn)return;stopSpeech();const k=+w.dataset.k;mark(k);const u=utter(toks[k].s,Math.min(st.rate,0.8));u.onend=()=>mark(null);syn.speak(u);};
+document.addEventListener('keydown',e=>{if(editing||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight')go(page+1);else if(e.key==='ArrowLeft')go(page-1);else if(e.key===' '){e.preventDefault();$('play').click();}});
+
+/* ---------- réglages ---------- */
+function syncUI(){
+  const S=$('txt').style;S.setProperty('--ff',`"${st.font}",Lexend,Verdana,sans-serif`);S.setProperty('--fs',st.fs+'px');S.setProperty('--ls',st.ls+'em');S.setProperty('--ws','.3em');S.setProperty('--lh',st.lh);
+  S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className='sy-'+st.sy;
+  $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;
+  for(const [id,f] of [['fs',v=>v+' px'],['ls',v=>Math.round(v*100)+' %'],['lh',v=>(+v).toFixed(1)],['rate',v=>'× '+(+v).toFixed(2)]]){$(id).value=st[id];$('o_'+id).textContent=f(st[id]);}
+  document.querySelectorAll('#syMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.sy));
+  save();showPicture();updatePrep();
+}
+['fs','ls','lh','rate'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;syncUI();});
+$('font').onchange=e=>{st.font=e.target.value;syncUI();};
+$('autoNext').onchange=e=>{st.auto=e.target.checked;syncUI();};
+$('ai').onchange=e=>{st.ai=e.target.checked;syncUI();};
+$('syMode').onclick=e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;syncUI();}};
+
+/* ---------- édition ---------- */
+let editing=false;
+function setEdit(on){editing=on;$('edit').classList.toggle('open',on);$('book').style.display=on?'none':'';$('editLb').textContent=on?'Retour au livre':'Modifier le texte';
+  if(on){stopSpeech();$('src').value=text;$('src').focus();}}
+$('editBtn').onclick=()=>setEdit(!editing);
+$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();updatePrep();};
+$('sample').onclick=()=>{$('src').value=SAMPLE;};
+$('fromV1').onclick=()=>{try{const s=JSON.parse(localStorage.getItem('lecteur-dys-v1')||'null');if(s&&s.text){$('src').value=s.text;return;}}catch(e){}$('src').value='';$('src').placeholder="Aucun texte trouvé dans le lecteur classique sur cet appareil.";};
+
+buildPages();syncUI();renderPage();
+}
+</script>
+</body>
+</html>
