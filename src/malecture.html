@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaLecture</title>
+<meta name="theme-color" content="#1d4fd8"><meta name="description" content="MaLecture lit tes textes à voix haute et surligne chaque mot."><link rel="manifest" href="/malecture.webmanifest"><link rel="icon" href="/malecture-icon-192.png"><link rel="apple-touch-icon" href="/malecture-icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* MaLecture — VOICE: calm study companion, no noise. IDEA: a reading lamp over a page, one marker moving word by word.
+   PICTURE: the lesson itself, large, with a yellow marker on the spoken word. COLOUR: warm paper / night ink, marker yellow, one blue for actions.
+   TYPE: Lexend (made for reading fluency), Atkinson Hyperlegible option. LAYOUT: source card, then the reader; focus mode fills the screen. */
+:root{color-scheme:light dark;--bg:light-dark(#efeadf,#121519);--card:light-dark(#fffdf8,#1b1f25);--ink:light-dark(#1b1d21,#ece8df);--mute:light-dark(#5b5f66,#a1a6ad);--line:light-dark(#dcd4c4,#2d323a);--acc:light-dark(#1d4fd8,#8aa8ff);--accInk:light-dark(#fff,#0d1220);--mark:#ffd84a;--fs:22px;--rf:'Lexend'}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Lexend',system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.02em}
+.top p{margin:0;color:var(--mute);max-width:46ch}
+</style>
+<div class="wrap">
+<header class="top"><div><h1>MaLecture</h1><button class="btn" id="install" hidden style="margin-top:10px">Installer l’app</button></div><p>Colle un texte, importe un PDF, un Word ou un fichier texte, ou charge un lien Microsoft Learn. MaLecture lit à voix haute et surligne chaque mot.</p></header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.source{padding:14px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 18px;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pane[hidden]{display:none}
+textarea{width:100%;min-height:130px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{border:0;background:var(--acc);color:var(--accInk);border-radius:10px;padding:10px 18px;min-height:44px;font-weight:500}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 14px;min-height:44px}
+.drop{display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:28px 16px;cursor:pointer;color:var(--mute)}
+.drop.over{border-color:var(--acc);color:var(--ink)}.drop b{color:var(--ink);font-weight:500}
+input[type=url]{flex:1 1 260px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+#msg{min-height:1.4em;font-size:14px;color:var(--mute);margin:8px 2px 0}
+</style>
+<section class="card source" aria-label="Choisir le texte">
+ <div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-p="paste">Coller un texte</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="file">Importer un fichier</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="url">Coller un lien</button>
+ </div>
+ <div class="pane" id="p-paste"><textarea id="ta" placeholder="Colle ici une leçon, des notes ou n’importe quel texte…"></textarea>
+  <div class="row"><button class="btn" id="usePaste">Lire ce texte</button><button class="ghost" id="clearPaste">Effacer</button></div></div>
+ <div class="pane" id="p-file" hidden><label class="drop" id="drop"><input type="file" id="file" accept=".pdf,.docx,.txt,.md,text/plain" hidden><b>Dépose un fichier ici ou clique pour choisir</b><span>PDF, Word (.docx), .txt ou .md</span></label></div>
+ <div class="pane" id="p-url" hidden><div class="row" style="margin-top:0"><input type="url" id="url" placeholder="https://…"><button class="btn" id="useUrl">Charger</button></div>
+  <p class="hint">Fonctionne avec la plupart des pages web (Microsoft Learn, Wikipédia, articles) et les liens directs vers un PDF, un Word ou un fichier texte. Si une page ne se charge pas, copie son texte et colle-le.</p></div>
+ <p id="msg" role="status" aria-live="polite"></p>
+</section>
+
+<style>
+.reader{overflow:clip}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.play{width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:var(--accInk);display:grid;place-items:center;flex:none}
+.ic{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grp label{font-size:13px;color:var(--mute)}
+input[type=range]{width:120px;accent-color:var(--acc)}
+.sp{font-variant-numeric:tabular-nums;font-weight:500;min-width:3.2em;white-space:nowrap}
+.pre{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 9px;min-height:36px;font-size:14px}
+.pre.on{background:var(--ink);color:var(--card)}
+select{min-height:40px;max-width:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:4px 8px;font-size:14px}
+.push{margin-left:auto}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.doc{padding:clamp(18px,4vw,48px);max-width:calc(68ch + 96px);margin:0 auto;font-family:var(--rf),'Lexend',sans-serif;font-size:var(--fs);line-height:1.75;word-spacing:.08em}
+.doc .dt{font-size:13px;color:var(--mute);font-family:'Lexend',sans-serif;margin:0 0 14px;overflow-wrap:anywhere}
+.doc p,.doc li{margin:0 0 .85em}.doc h2{font-size:1.25em;line-height:1.3;margin:1.1em 0 .5em}
+.doc ul{padding-left:1.2em;margin:0 0 .85em}
+.w{cursor:pointer;border-radius:5px;transition:background .12s}
+.w:hover{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.w.on{background:var(--mark);color:#111;box-shadow:0 0 0 3px var(--mark)}
+.empty{color:var(--mute);font-family:'Lexend',sans-serif;font-size:16px}
+body.focus .top,body.focus .source{display:none}
+body.focus .wrap{padding:0;max-width:none}
+body.focus .reader{position:fixed;inset:0;z-index:10;border-radius:0;border:0;overflow:auto;display:flex;flex-direction:column}
+body.focus .bar{order:3;position:sticky;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;justify-content:center}
+body.focus .prog{order:2;position:sticky;bottom:76px}
+body.focus .doc{flex:1;width:100%;font-size:calc(var(--fs) * 1.15);padding-top:clamp(28px,6vh,80px)}
+@media(max-width:600px){input[type=range]{width:96px}.push{margin-left:0}select{max-width:100%}}
+</style>
+<section class="card reader" id="reader" aria-label="Lecteur">
+ <div class="bar">
+  <button class="play" id="play" aria-label="Lire"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" id="pi"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+  <button class="ic" id="prev" aria-label="Phrase précédente" title="Phrase précédente (←)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button class="ic" id="next" aria-label="Phrase suivante" title="Phrase suivante (→)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  <button class="ic" id="stop" aria-label="Revenir au début" title="Revenir au début"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+  <div class="grp"><label for="rate">Vitesse</label><input type="range" id="rate" min="0.5" max="2" step="0.05"><span class="sp" id="rv">1.00×</span>
+   <span class="grp" id="presets"></span></div>
+  <div class="grp"><label for="size">Taille</label><input type="range" id="size" min="16" max="40" step="1"></div>
+  <div class="grp"><select id="voice" aria-label="Voix"></select><select id="font" aria-label="Police de lecture"><option value="Lexend">Lexend</option><option value="Atkinson Hyperlegible">Atkinson Hyperlegible</option><option value="Georgia">Georgia</option></select></div>
+  <button class="ghost push" id="fs" title="Plein écran (F)">Plein écran</button>
+ </div>
+ <div class="prog"><i id="pg"></i></div>
+ <article class="doc" id="doc"></article>
+</section>
+<p class="hint" style="margin-top:10px">Astuce : clique sur un mot pour lire à partir de là. Touches : Espace lire/pause · ← → phrase · + − vitesse · F plein écran. Dans Microsoft Edge, les voix « Natural » sont les plus agréables et suivent le mieux le surlignage.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const synth=window.speechSynthesis;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={rate:1,voice:'auto',size:22,font:'Lexend'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('ml-set')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('ml-set',JSON.stringify(st))}catch(e){}};
+let words=[],spans=[],cur=0,playing=false,tok=0,voices=[],timer=null,seen=false,lang='fr',docText='',docTitle='';
+const msg=t=>{$('#msg').textContent=t||''};
+
+const SAMPLE=`Texte d’exemple — remplace-le par ta propre leçon.
+# Le cycle de l’eau
+Le soleil chauffe l’eau de la mer. L’eau devient de la vapeur et monte dans le ciel.
+En haut, il fait plus froid. La vapeur forme de petites gouttes qui font les nuages.
+Quand les gouttes deviennent lourdes, elles tombent : c’est la pluie.
+- La pluie remplit les rivières.
+- Les rivières retournent à la mer.
+Et le voyage de l’eau recommence !`;
+
+function md(t){return t.replace(/^---\n[\s\S]*?\n---\n/,'').replace(/```[\s\S]*?```/g,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+ .replace(/^>\s*\[!(\w+)\]/gm,(m,k)=>k[0]+k.slice(1).toLowerCase()+':').replace(/^>\s?/gm,'').replace(/<[^>]+>/g,'').replace(/`([^`]*)`/g,'$1').replace(/(\*\*|__)(.*?)\1/g,'$2')
+ .replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/^\s*\|(.*)\|\s*$/gm,(m,r)=>r.split('|').map(x=>x.trim()).filter(Boolean).join(', ')+'.').replace(/^\s*:::.*$/gm,'')}
+
+function detect(t){const s=' '+t.toLowerCase().slice(0,4000)+' ';const c=r=>(s.match(r)||[]).length;
+ return c(/ (le|la|les|des|est|une|et|pour|avec|dans) /g)>c(/ (the|and|is|of|to|with|for|in) /g)?'fr':'en'}
+
+function blocks(t){t=t.replace(/\r/g,'').replace(/(\w)-\n(\w)/g,'$1$2');const out=[];let p=[];
+ const flush=()=>{if(p.length){out.push({k:'p',t:p.join(' ')});p=[]}};
+ for(const raw of t.split('\n')){const l=raw.trim();
+  if(!l){flush();continue}
+  let m;if(m=l.match(/^#{1,6}\s+(.*)/)){flush();out.push({k:'h',t:m[1]});continue}
+  if(m=l.match(/^([-*•▪◦]|\d+[.)])\s+(.*)/)){flush();out.push({k:'li',t:m[2]});continue}
+  p.push(l)}
+ flush();return out.filter(b=>b.t.trim())}
+
+function load(text,title,keepPos){
+ stop();docText=text;docTitle=title||'';lang=detect(text);
+ const bl=blocks(text);words=[];let h='';let inList=false;
+ if(title)h+=`<p class="dt">${esc(title)}</p>`;
+ for(const b of bl){const ws=b.t.split(/\s+/).filter(Boolean);
+  const inner=ws.map((w,j)=>{const i=words.length;words.push({t:w,end:j===ws.length-1||/[.!?:;]["'’”)\]]*$/.test(w)});return `<span class="w" data-i="${i}">${esc(w)}</span>`}).join(' ');
+  if(b.k==='li'&&!inList){h+='<ul>';inList=true}if(b.k!=='li'&&inList){h+='</ul>';inList=false}
+  h+=b.k==='h'?`<h2>${inner}</h2>`:b.k==='li'?`<li>${inner}</li>`:`<p>${inner}</p>`}
+ if(inList)h+='</ul>';
+ $('#doc').innerHTML=words.length?h:'<p class="empty">Rien à lire pour l’instant. Colle un texte, importe un fichier ou charge un lien ci-dessus.</p>';
+ spans=[...$('#doc').querySelectorAll('.w')];
+ cur=0;if(keepPos){try{const s=JSON.parse(localStorage.getItem('ml-doc'));if(s&&s.pos<words.length)cur=s.pos}catch(e){}}
+ if(cur)mark(cur,true);else prog();
+ try{localStorage.setItem('ml-doc',JSON.stringify({text:text.slice(0,300000),title:docTitle,pos:cur}))}catch(e){}
+ msg(words.length?`${words.length.toLocaleString('fr')} mots prêts${lang==='en'?' (anglais détecté)':''}. Appuie sur lecture ou clique sur un mot.`:'');
+}
+function savePos(){try{const s=JSON.parse(localStorage.getItem('ml-doc')||'null');if(s){s.pos=cur;localStorage.setItem('ml-doc',JSON.stringify(s))}}catch(e){}}
+
+let last=null;
+function mark(i,scroll){if(last)last.classList.remove('on');const el=spans[i];cur=i;if(!el)return;el.classList.add('on');last=el;prog();
+ const r=el.getBoundingClientRect(),H=innerHeight;if(scroll||r.top<H*.22||r.bottom>H*.68)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function prog(){$('#pg').style.width=(words.length?cur/words.length*100:0)+'%'}
+
+function pickVoice(){if(st.voice!=='auto'){const v=voices.find(v=>v.voiceURI===st.voice);if(v)return v}
+ const pool=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
+ return pool.find(v=>/natural/i.test(v.name))||pool.find(v=>v.localService)||pool[0]||null}
+function loadVoices(){if(!synth)return;voices=synth.getVoices().slice().sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+ $('#voice').innerHTML='<option value="auto">Voix : auto (langue du texte)</option>'+voices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}</option>`).join('');
+ $('#voice').value=voices.some(v=>v.voiceURI===st.voice)?st.voice:'auto'}
+
+function chunk(i){const offs=[],parts=[];let j=i,len=0;while(j<words.length){offs.push(len);parts.push(words[j].t);len+=words[j].t.length+1;j++;if(words[j-1].end||j-i>=45)break}return{s:i,e:j,text:parts.join(' '),offs}}
+function clearT(){clearTimeout(timer);timer=null}
+function speakFrom(i){clearT();synth.cancel();if(i>=words.length){playing=false;cur=0;ui();savePos();msg('Terminé. Appuie sur lecture pour recommencer.');return}
+ const my=++tok,c=chunk(i);
+ setTimeout(()=>{if(my!==tok)return;const u=new SpeechSynthesisUtterance(c.text);u.rate=st.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='fr'?'fr-FR':'en-US';
+  seen=false;
+  u.onboundary=e=>{if(my!==tok||(e.name&&e.name!=='word'))return;seen=true;clearT();let k=0;while(k+1<c.offs.length&&c.offs[k+1]<=e.charIndex)k++;mark(c.s+k)};
+  u.onstart=()=>{if(my!==tok)return;mark(c.s);timer=setTimeout(()=>{if(my===tok&&!seen)estimate(c,my)},500)};
+  u.onend=()=>{if(my!==tok)return;clearT();savePos();if(playing)speakFrom(c.e)};
+  u.onerror=e=>{if(my!==tok||e.error==='interrupted'||e.error==='canceled')return;playing=false;ui();msg('Lecture interrompue ('+e.error+'). Essaie une autre voix.')};
+  synth.speak(u)},40)}
+function estimate(c,my){const t0=performance.now()-500,sch=[];let a=0;
+ for(let k=0;k<c.e-c.s;k++){sch.push(a);const w=words[c.s+k].t;a+=((w.length+1)*62+(/[,;:]$/.test(w)?160:0))/st.rate}
+ const step=()=>{if(my!==tok||seen)return;const el=performance.now()-t0;let k=0;while(k+1<sch.length&&sch[k+1]<=el)k++;mark(c.s+k);if(k<sch.length-1)timer=setTimeout(step,Math.max(30,sch[k+1]-el))};step()}
+
+function play(){if(!synth){msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');return}if(!words.length){msg('Ajoute d’abord un texte.');return}playing=true;ui();speakFrom(cur)}
+function pause(){playing=false;tok++;clearT();synth&&synth.cancel();ui();savePos()}
+function stop(){pause();if(last)last.classList.remove('on');last=null;cur=0;prog()}
+function sentStart(i){while(i>0&&!words[i-1].end)i--;return i}
+function jump(d){if(!words.length)return;let i=sentStart(cur);if(d<0){if(cur-i<2&&i>0)i=sentStart(i-1)}else{let j=cur;while(j<words.length-1&&!words[j].end)j++;i=Math.min(j+1,words.length-1)}
+ if(playing)speakFrom(i);else mark(i,true)}
+function ui(){$('#play').setAttribute('aria-label',playing?'Pause':'Lire');$('#pi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4.5v15l12-7.5z"/>';
+ $('#rate').value=st.rate;$('#rv').textContent=(+st.rate).toFixed(2)+'×';document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',+b.dataset.r===+st.rate));
+ $('#size').value=st.size;document.documentElement.style.setProperty('--fs',st.size+'px');document.documentElement.style.setProperty('--rf',`'${st.font}'`);$('#font').value=st.font;
+ $('#fs').textContent=document.body.classList.contains('focus')?'Quitter le plein écran':'Plein écran'}
+function setRate(r){st.rate=Math.min(2,Math.max(.5,Math.round(r*100)/100));save();ui();if(playing)speakFrom(cur)}
+
+async function needs(k){const src={pdf:['/vendor/pdf.min.js'],docx:['/vendor/mammoth.browser.min.js']}[k];
+ for(const url of src){if(document.querySelector(`script[src="${url}"]`))continue;
+  await new Promise((ok,no)=>{const e=document.createElement('script');e.src=url;e.onload=ok;e.onerror=()=>no(new Error('module de lecture indisponible'));document.head.appendChild(e)})}
+ if(k==='pdf')pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdf.worker.min.js'}
+async function readFile(f){const n=f.name.toLowerCase();msg('Lecture de '+f.name+'…');
+ try{let t;
+  if(n.endsWith('.pdf')){await needs('pdf');const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const out=[];
+   for(let p=1;p<=pdf.numPages;p++){const tc=await (await pdf.getPage(p)).getTextContent();let line='',lastY=null;const lines=[];
+    for(const it of tc.items){const y=it.transform[5],h=it.height||10;if(lastY!==null&&Math.abs(y-lastY)>2){lines.push(line);if(Math.abs(lastY-y)>h*1.9)lines.push('');line=''}line+=it.str;lastY=y}
+    lines.push(line);out.push(lines.join('\n'));msg(`Lecture de la page ${p} sur ${pdf.numPages}…`)}
+   t=out.join('\n\n')}
+  else if(n.endsWith('.docx')){await needs('docx');t=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  else if(n.endsWith('.doc')){msg('Les anciens fichiers .doc ne sont pas pris en charge. Enregistre-le d’abord en .docx ou en PDF.');return}
+  else{t=await f.text();if(n.endsWith('.md'))t=md(t)}
+  if(!t.trim()){msg('Aucun texte trouvé. Un PDF scanné contient des images, pas du texte.');return}
+  load(t,f.name)}catch(e){msg(navigator.onLine?'Impossible de lire ce fichier : '+e.message:'Pour lire ce type de fichier la première fois, il faut Internet.')}}
+async function fromUrl(u){u=u.trim();if(!/^https?:\/\//i.test(u)){msg('Colle un lien complet qui commence par https://');return}
+ if(!navigator.onLine){msg('Pas de connexion Internet : impossible de charger un lien.');return}
+ msg('Chargement de la page…');
+ try{const r=await fetch('/api/read?url='+encodeURIComponent(u));
+  if(!r.ok){let e='';try{e=(await r.json()).error}catch(x){}msg((e||'Impossible de charger cette page')+'. Copie son texte et colle-le.');return}
+  const ct=r.headers.get('content-type')||'';
+  if(ct.includes('application/json')){const d=await r.json();if(!d.text||!d.text.trim()){msg('Aucun texte trouvé sur cette page. Copie son texte et colle-le.');return}load(d.text,d.title||u);return}
+  const name=decodeURIComponent((new URL(u).pathname.split('/').pop()||'document'))+(ct.includes('pdf')&&!/\.pdf$/i.test(u)?'.pdf':ct.includes('wordprocessingml')&&!/\.docx$/i.test(u)?'.docx':'');
+  await readFile(new File([await r.blob()],name,{type:ct}))}catch(e){msg('Impossible de charger cette page ('+(e&&e.message||'erreur')+'). Copie son texte et colle-le.')}}
+async function toggleFs(){const on=!document.body.classList.contains('focus');document.body.classList.toggle('focus',on);ui();
+ try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen();if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+ if(last)last.scrollIntoView({block:'center'})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');ui()}});
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.p)});
+$('#usePaste').onclick=()=>{const t=$('#ta').value;if(!t.trim()){msg('Colle d’abord un texte.');return}load(t,'Texte collé')};
+$('#clearPaste').onclick=()=>{$('#ta').value='';$('#ta').focus()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
+const dr=$('#drop');['dragenter','dragover'].forEach(k=>dr.addEventListener(k,e=>{e.preventDefault();dr.classList.add('over')}));
+['dragleave','drop'].forEach(k=>dr.addEventListener(k,e=>{e.preventDefault();dr.classList.remove('over')}));
+dr.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('#useUrl').onclick=()=>fromUrl($('#url').value);$('#url').onkeydown=e=>{if(e.key==='Enter')fromUrl($('#url').value)};
+$('#play').onclick=()=>playing?pause():play();$('#prev').onclick=()=>jump(-1);$('#next').onclick=()=>jump(1);$('#stop').onclick=stop;
+$('#rate').oninput=e=>{st.rate=+e.target.value;ui()};$('#rate').onchange=e=>setRate(+e.target.value);
+$('#presets').innerHTML=[.75,1,1.25,1.5].map(r=>`<button class="pre" data-r="${r}">${r}×</button>`).join('');
+$('#presets').onclick=e=>{const b=e.target.closest('.pre');if(b)setRate(+b.dataset.r)};
+$('#size').oninput=e=>{st.size=+e.target.value;save();ui()};
+$('#font').onchange=e=>{st.font=e.target.value;save();ui()};
+$('#voice').onchange=e=>{st.voice=e.target.value;save();if(playing)speakFrom(cur)};
+$('#fs').onclick=toggleFs;
+$('#doc').onclick=e=>{const w=e.target.closest('.w');if(!w)return;const i=+w.dataset.i;if(playing)speakFrom(i);else{mark(i);play()}};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(k===' '){e.preventDefault();playing?pause():play()}else if(k==='ArrowRight'){e.preventDefault();jump(1)}else if(k==='ArrowLeft'){e.preventDefault();jump(-1)}
+ else if(k==='+'||k==='='){setRate(st.rate+.1)}else if(k==='-'){setRate(st.rate-.1)}else if(k==='f'||k==='F'){toggleFs()}
+ else if(k==='Escape'&&document.body.classList.contains('focus')){toggleFs()}});
+addEventListener('pagehide',()=>{savePos();synth&&synth.cancel()});
+
+let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').hidden=false});
+$('#install').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#install').hidden=true};
+addEventListener('appinstalled',()=>{$('#install').hidden=true;msg('MaLecture est installée.')});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/malecture-sw.js',{scope:'/malecture'}).catch(()=>{});
+const sp=new URLSearchParams(location.search);
+if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',loadVoices):synth.onvoiceschanged=loadVoices}else msg('Ce navigateur ne sait pas lire à voix haute. Essaie Edge ou Chrome.');
+ui();
+let saved=null;try{saved=JSON.parse(localStorage.getItem('ml-doc')||'null')}catch(e){}
+const shU=sp.get('url')||((sp.get('text')||'').match(/https?:\/\/\S+/)||[])[0],shT=sp.get('text');
+if(shU){fromUrl(shU);history.replaceState(null,'','/malecture.html')}else if(shT){load(shT,sp.get('title')||'Texte partagé');history.replaceState(null,'','/malecture.html')}else if(saved&&saved.text){load(saved.text,saved.title,true);msg('Bon retour ! Ton dernier texte est chargé là où tu t’étais arrêté.')}else{$('#ta').value=SAMPLE;load(SAMPLE,'Leçon d’exemple')}
+}
+</script>
+</body></html>
