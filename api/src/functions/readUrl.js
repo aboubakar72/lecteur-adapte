@@ -33,6 +33,9 @@ function decodeBody(buf, contentType) {
   try { return new TextDecoder(charset || 'utf-8').decode(buf); } catch { return new TextDecoder('utf-8').decode(buf); }
 }
 
+// Lignes d'interface fréquentes (Microsoft Learn, etc.) qui ne font pas partie du texte.
+const NOISE = /^(Read in English|Lire en anglais|Edit|Modifier|Note|Remarque|Share via|Partager via|Table of contents|Table des matières|Ask Learn|Focus mode|Feedback|Commentaires|Was this page helpful\?|Cette page a-t-elle été utile\s?\?|Yes|No|Oui|Non|Access to this page requires authorization\..*|L’accès à cette page nécessite une autorisation\..*|You can try (signing in|changing directories).*|Vous pouvez essayer de .*|Skip to (main )?content|Passer au contenu principal|In this article|Dans cet article|Additional resources|Ressources supplémentaires)$/i;
+
 function extract(html) {
   const title = decodeEntities(((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ')).trim();
   let h = html.replace(/<!--[\s\S]*?-->/g, ' ')
@@ -47,7 +50,9 @@ function extract(html) {
     .replace(/<(td|th)[^>]*>/gi, ' ').replace(/<[^>]+>/g, '');
   const text = decodeEntities(body)
     .replace(/[ \t ​]+/g, ' ').replace(/ *\n */g, '\n')
-    .replace(/^(#|-)\s*$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+    .replace(/^(#|-)\s*$/gm, '')
+    .split('\n').filter(l => !NOISE.test(l.trim())).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
   return { title, text };
 }
 
