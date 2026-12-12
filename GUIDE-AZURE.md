@@ -1,6 +1,7 @@
 # Mettre le Lecteur adapté en ligne sur Azure (gratuit)
 
 Résultat : une adresse publique du type `https://xxxx.azurestaticapps.net`, ouverte à tous, sans compte Claude.
+Adresse actuelle du projet : **https://monecole.aisol.buzz** (domaine personnalisé ajouté dans Azure › Static Web App › *Custom domains*).
 Durée : environ 15 minutes. Coût : 0 (offre **Free** d'Azure Static Web Apps).
 
 ## Ce qu'il faut
