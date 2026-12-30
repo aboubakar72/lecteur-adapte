@@ -79,6 +79,23 @@ input[type=range]{width:100%;height:32px;accent-color:var(--blue);cursor:pointer
 #vmsg{font-size:13px;color:var(--mut);margin:4px 0 0}
 .priv{font-size:13px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mut);font-size:13px}
+#studio{margin-top:18px;background:var(--tray);border:1px solid var(--line);border-radius:14px;padding:18px}
+#studio[hidden],#studio [hidden],aside [hidden],.scene [hidden]{display:none!important}
+#studio h2{font-size:20px;margin:0 0 6px}#studio h3{font-size:17px;margin:22px 0 6px}
+#studio p{margin:6px 0;font-size:14px;color:var(--mut)}
+#studio label{display:block;font-size:14px;font-weight:500;margin:8px 0 4px}
+#studio textarea{min-height:130px;font-size:15px;line-height:1.5}
+#studio .row{margin-top:8px}
+.who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}.who a{color:var(--blue);font-weight:500;padding:10px 0}
+.shot{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:760px){.shot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.shot+.shot{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.frame{aspect-ratio:3/2;border-radius:12px;border:2px dashed var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;color:var(--mut);font-size:14px;text-align:center}
+.frame img{width:100%;height:100%;object-fit:contain;display:block}
+.state{font-size:14px;font-weight:500;color:var(--ink)}
+.b2:disabled{opacity:.5;cursor:default}
+#stMsg{min-height:24px;font-weight:500;color:var(--ink)!important}
+#stage.full #studio{display:none!important}
 #stage.full{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:10px;overflow:auto}
 #stage.full .bar{border-radius:14px 14px 0 0}
 #stage.full #book{flex:1;display:flex;flex-direction:column;justify-content:center}
@@ -119,8 +136,8 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <div id="txt" class="sy-col"></div>
         <div>
           <div class="pic" id="pic"><div class="emo" id="emo" aria-hidden="true"></div><img id="img" alt=""><div class="picmsg" id="picmsg"></div></div>
-          <div class="picbar"><button class="b2" id="regen">Refaire l'image</button></div>
-          <div class="hint"><label for="hint">Corriger l'image : décrivez ce qu'on doit voir</label>
+          <div class="picbar" id="picbar"><button class="b2" id="regen">Refaire l'image</button></div>
+          <div class="hint" id="hintBox"><label for="hint">Corriger l'image : décrivez ce qu'on doit voir</label>
             <div class="hrow"><input id="hint" type="text" maxlength="160" placeholder="ex. : un petit bateau bleu, un garçon et son papa"><button class="b2 pri" id="hintGo">Redessiner</button></div></div>
         </div>
       </div>
@@ -136,6 +153,30 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       </div>
     </div>
     <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause. Bouton plein écran pour projeter (Échap pour sortir).</p>
+    <div id="studio" hidden>
+      <h2>Préparer les images du livre</h2>
+      <div class="who" id="who"></div>
+      <p id="stMsg" role="status"></p>
+      <h3>1. Fiche des personnages</h3>
+      <p>Une seule image montre tous les personnages. Elle est envoyée avec chaque page pour garder les mêmes visages et les mêmes vêtements.</p>
+      <div class="shot">
+        <div>
+          <label for="shTxt">Description de la fiche</label>
+          <textarea id="shTxt" maxlength="4000"></textarea>
+          <div class="row"><button class="b2 pri" id="shGo">Créer la fiche</button><button class="b2" id="shAuto">Proposer d'après le texte</button><button class="b2" id="shImp">Importer une fiche</button><input type="file" id="shFile" accept="image/png,image/jpeg" hidden aria-label="Importer une fiche"></div>
+          <p>N'importez jamais la photo d'un enfant ou d'une personne réelle.</p>
+        </div>
+        <div><div class="frame" id="shPic">Pas encore de fiche</div><div class="row"><button class="b2" id="shOk">Valider la fiche</button><span class="state" id="shState"></span></div></div>
+      </div>
+      <h3>2. Consigne commune</h3>
+      <label for="stTxt">Début de chaque demande d'image</label>
+      <textarea id="stTxt" maxlength="1200"></textarea>
+      <div class="row"><button class="b2" id="stReset">Rétablir la consigne</button></div>
+      <h3>3. Scène de chaque page</h3>
+      <p>Toutes les images sont en style dessin animé. Vérifiez chaque image : seules les images validées apparaissent dans le livre.</p>
+      <div class="row" style="margin-bottom:16px"><button class="b2 pri" id="allGo">Créer les images manquantes</button></div>
+      <div id="shots"></div>
+    </div>
   </section>
 
   <aside aria-label="Réglages">
@@ -153,12 +194,14 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
     <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
     <label class="chk"><input type="checkbox" id="autoNext"> Tourner la page tout seul</label>
     <h3>Illustrations</h3>
-    <div class="f"><label for="cast">Personnages et décor (pour toutes les images)</label>
+    <div class="f"><label for="eng">Images créées par</label><select id="eng"><option value="free">Service gratuit (Pollinations)</option><option value="flare">Flare, enseignants (Azure)</option></select></div>
+    <div class="f" id="castBox"><label for="cast">Personnages et décor (pour toutes les images)</label>
       <textarea id="cast" rows="4" style="min-height:110px;font-size:15px" placeholder="ex. : Paul : petit garçon de 7 ans, cheveux noirs courts, t-shirt jaune"></textarea>
       <div class="row" style="margin-top:6px"><button class="b2 pri" id="castGo">Appliquer à toutes les images</button><button class="b2" id="castAuto">Proposer</button></div>
       <p class="note">Décrivez chaque personnage une fois (âge, garçon ou fille, cheveux, vêtements) : la description est ajoutée à chaque image pour garder les mêmes personnages. Le service gratuit ne garantit pas une ressemblance parfaite.</p></div>
     <label class="chk"><input type="checkbox" id="ai"> Créer les images par IA (Internet)</label>
-    <p class="priv">Gratuit, sans compte. Pour créer une image, le texte de la page est envoyé au service gratuit <b>Pollinations.ai</b>. N'y mettez pas de nom de famille ni d'information personnelle. Le service gratuit fait environ une image toutes les 45 secondes : préparez le livre avant la classe, les images restent ensuite sur cet appareil. Sans IA, des pictogrammes s'affichent.</p>
+    <p class="priv" id="privFlare" hidden>Réservé aux enseignants invités. Le texte des demandes et la fiche des personnages sont envoyés à <b>Microsoft Azure</b>, et le traitement peut avoir lieu hors d'Europe. N'y mettez aucun nom réel ni information personnelle. Chaque image créée est payante. Les images restent sur cet appareil : préparez le livre sur celui qui servira en classe.</p>
+    <p class="priv" id="privFree">Gratuit, sans compte. Pour créer une image, le texte de la page est envoyé au service gratuit <b>Pollinations.ai</b>. N'y mettez pas de nom de famille ni d'information personnelle. Le service gratuit fait environ une image toutes les 45 secondes : préparez le livre avant la classe, les images restent ensuite sur cet appareil. Sans IA, des pictogrammes s'affichent.</p>
     <div class="row"><button class="b2" id="prep">Préparer toutes les images</button><button class="b2" id="clearImg">Effacer les images</button></div>
     <p class="note" id="prepMsg"></p>
   </aside>
@@ -174,7 +217,7 @@ Paul habite près de la plage, à Mahébourg. Chaque samedi, il part pêcher ave
 Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et une tortue qui plonge sous l'eau.
 
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
-const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
+const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true,eng:'free'};
 const KEY='lecteur-dys-v2';
 let st={...DEF},text=SAMPLE,page=0,seeds={},hints={},casts={};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};hints=s.hints||{};casts=s.casts||{};}}catch(e){}
@@ -233,7 +276,7 @@ const EMO=[[/bateau|barque|pirogue/,'⛵'],[/poisson/,'🐟'],[/tortue/,'🐢'],
 function emojis(s){const l=s.toLowerCase(),r=[];for(const [re,e] of EMO)if(re.test(l)&&!r.includes(e))r.push(e);return (r.slice(0,4).join('')||'📖');}
 
 /* ---------- images IA gratuites (Pollinations.ai, sans clé) avec cache local ---------- */
-const STYLE="Bright vivid colors, clean colorful children's picture book illustration, simple friendly shapes, kind and safe for young children, no text, no letters, no words";
+const STYLE="2D cartoon only, clean bold outlines, flat bright vivid colors, children's cartoon illustration, simple friendly rounded shapes, not a photo, not realistic, kind and safe for young children, no text, no letters, no words";
 const EN={pirogue:'wooden pirogue canoe',pirogues:'wooden pirogue canoes',bateau:'boat',bateaux:'boats',barque:'rowing boat',voilier:'sailboat',garçon:'boy',garçons:'boys',fille:'girl',filles:'girls',enfant:'child',enfants:'children',papa:'father',père:'father',maman:'mother',mère:'mother',bébé:'baby',mamie:'grandmother',papi:'grandfather',poisson:'fish',poissons:'fish',tortue:'sea turtle',tortues:'sea turtles',plage:'beach',mer:'sea',lagon:'lagoon',vague:'wave',vagues:'waves',soleil:'sun',lune:'moon',étoile:'star',étoiles:'stars',ciel:'sky',nuage:'cloud',pluie:'rain',maison:'house',école:'school',arbre:'tree',arbres:'trees',cocotier:'coconut palm tree',cocotiers:'coconut palm trees',fleur:'flower',fleurs:'flowers',chat:'cat',chien:'dog',oiseau:'bird',oiseaux:'birds',dodo:'dodo bird',singe:'monkey',poule:'hen',vache:'cow',montagne:'mountain',vélo:'bicycle',bus:'bus',voiture:'car',ballon:'ball',livre:'book',riz:'rice',pain:'bread',gâteau:'cake',mangue:'mango',banane:'banana',table:'table',chapeau:'hat',robe:'dress',chemise:'shirt',filet:'fishing net',canne:'fishing rod',petit:'small',petite:'small',petits:'small',petites:'small',grand:'big',grande:'big',grands:'big',grandes:'big',beau:'beautiful',belle:'beautiful',souriant:'smiling',mauricien:'Mauritian',mauricienne:'Mauritian',ans:'years old',cheveux:'hair',noirs:'black',courts:'short',longs:'long',tresses:'braids',homme:'man',femme:'woman',moustache:'moustache','t':'t',shirt:'shirt',décor:'setting',île:'island',maurice:'Mauritius',turquoise:'turquoise',sable:'sand',souriante:'smiling',content:'happy',contente:'happy',et:'and',avec:'with',dans:'in',sur:'on',sous:'under',près:'near',un:'a',une:'a',des:'some',le:'the',la:'the',les:'the',son:'his',sa:'her',ses:'his'};
 function toEn(t,br=true){return t.replace(/\bde (\d+) ans\b/gi,'$1-year-old').replace(/[A-Za-zÀ-ÿœŒ]+/g,w=>{const l=w.toLowerCase();return COL[l]?(br?'bright ':'')+COL[l]:(EN[l]||w);});}
 const W=768,H=576,GAP=46000;
@@ -250,11 +293,11 @@ let dbP=null;
 function db(){return dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('lecteur-illustre',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
 async function dbGet(k){try{const d=await db();return await new Promise(r=>{const q=d.transaction('img').objectStore('img').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);});}catch(e){return null;}}
 async function dbPut(k,v){try{const d=await db();d.transaction('img','readwrite').objectStore('img').put(v,k);}catch(e){}}
-async function dbClear(){try{const d=await db();d.transaction('img','readwrite').objectStore('img').clear();}catch(e){}}
+async function dbClear(){try{const d=await db();const o=d.transaction('img','readwrite').objectStore('img');o.delete(IDBKeyRange.bound('http','http\uffff')); /* garde les images Flare, payantes */}catch(e){}}
 const mem=new Map();let queue=[],busy=false,drawing='',nextAt=0,cdTimer=0;
 function want(u,front){if(mem.has(u))return;queue=queue.filter(x=>x!==u);front?queue.unshift(u):queue.push(u);pump();}
 async function pump(){
-  if(busy||!queue.length)return;
+  if(busy||!queue.length||flare())return;
   busy=true;const u=queue[0];
   const cached=await dbGet(u);
   if(cached){if(queue[0]===u)queue.shift();mem.set(u,URL.createObjectURL(cached));busy=false;showPicture();pump();return;}
@@ -274,6 +317,7 @@ async function pump(){
 function showPicture(){
   const p=pages[page],img=$('img');$('emo').textContent=emojis(p);
   if(!st.ai){img.classList.remove('ok');img.removeAttribute('src');$('picmsg').textContent='';return;}
+  if(flare()){showApproved(p);return;}
   const u=urlOf(p),src=mem.get(u);
   if(src){if(img.dataset.u!==u){img.classList.remove('ok');img.dataset.u=u;img.src=src;}$('picmsg').textContent='';return;}
   img.classList.remove('ok');img.dataset.u='';img.removeAttribute('src');
@@ -286,11 +330,11 @@ $('img').onerror=e=>{e.target.classList.remove('ok');if(st.ai)$('picmsg').textCo
 $('hintGo').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);hints[k]=$('hint').value.trim();save();showPicture();updatePrep();};
 $('hint').onkeydown=e=>{if(e.key==='Enter')$('hintGo').click();};
 $('regen').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);seeds[k]=(seeds[k]||0)+1;save();showPicture();};
-function updatePrep(){if(!st.ai){$('prepMsg').textContent='';return;}const all=pages.map(urlOf),done=all.filter(u=>mem.has(u)).length;
+function updatePrep(){if(!st.ai||flare()){$('prepMsg').textContent='';return;}const all=pages.map(urlOf),done=all.filter(u=>mem.has(u)).length;
   $('prepMsg').textContent=done<all.length?`Images prêtes : ${done} / ${all.length}`:(all.length?'Toutes les images sont prêtes.':'');}
 $('prep').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}pages.forEach(p=>want(urlOf(p),false));updatePrep();};
-$('clearImg').onclick=async()=>{await dbClear();mem.forEach(v=>v.startsWith('blob:')&&URL.revokeObjectURL(v));mem.clear();queue=[];$('img').dataset.u='';showPicture();updatePrep();};
-setInterval(()=>{if(st.ai&&!mem.has(urlOf(pages[page])))showPicture();},1000);
+$('clearImg').onclick=async()=>{if(flare()){clearBook();return;}await dbClear();mem.forEach(v=>v.startsWith('blob:')&&URL.revokeObjectURL(v));mem.clear();queue=[];$('img').dataset.u='';showPicture();updatePrep();};
+setInterval(()=>{if(st.ai&&!flare()&&!mem.has(urlOf(pages[page])))showPicture();},1000);
 
 /* ---------- voix (navigateur, gratuite) ---------- */
 const syn=window.speechSynthesis;let voices=[],playing=false,paused=false,sents=[],si=0,run=0,est=0;
@@ -361,6 +405,137 @@ function showCast(){$('cast').value=castText();}
 $('castAuto').onclick=()=>{$('cast').value=autoCast();};
 $('castGo').onclick=()=>{casts[hash(text)]=$('cast').value;save();if(!st.ai){st.ai=true;syncUI();}$('img').dataset.u='';showPicture();updatePrep();};
 
+/* ---------- studio Flare : fiche personnages, consigne commune, scène par page ---------- */
+function flare(){return st.eng==='flare';}
+const SKEY='lecteur-dys-studio-v1',MAXP=5500;
+let books={};try{books=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){}
+const START=`Use the attached character sheet as the exact reference. Keep the same faces, hair, clothes, colours, objects and drawing style. 2D cartoon only, never realistic. One clear scene, simple background, landscape format. Only show the characters named in the scene. No text or letters.`;
+const SHEET=`2D cartoon character reference sheet for a children's book. Clean bold outlines, flat bright colours, soft rounded shapes, plain cream background, calm uncluttered layout. Show each character once, full body, and each important object once, well spaced. Friendly cartoon faces. No text, letters or labels.`;
+/* demandes préparées pour l'histoire d'exemple */
+const PAUL={sheet:`${SHEET}
+1) PAUL, Mauritian boy aged 7, short black hair, yellow T-shirt, beige shorts.
+2) PAPA, Mauritian man, black moustache, blue shirt.
+3) MAMAN, Mauritian woman, long black hair, green dress.
+4) THE BOAT, small bright blue wooden boat with one white stripe.`,
+scenes:[`The blue boat rests on white sand by a turquoise lagoon in Mauritius. Paul stands proudly beside it.`,
+`Early morning. Paul and Papa, both in orange life jackets, set off fishing in the blue boat. Beach and coconut palms behind them.`,
+`The blue boat rocks on gentle waves. Paul, in an orange life jacket, looks at colourful fish and a sea turtle diving underwater. Papa sits beside him, also in an orange life jacket.`,
+`Sunset through the window of a simple family home. Paul, Papa and Maman share dinner: white rice, a bowl of cooked lentils and grilled fish.`]};
+const SAMPLEP=SAMPLE.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+const bookId=()=>'b'+hash(pages[0]||''); /* le titre identifie le livre : corriger une page ne perd pas les autres */
+const isSample=()=>bookId()==='b'+hash(SAMPLEP[0]);
+function book(){return books[bookId()]||(books[bookId()]={sheet:null,has:false,ok:false,ver:0,start:START,scenes:{},pages:{}});}
+function saveBooks(){try{localStorage.setItem(SKEY,JSON.stringify(books));}catch(e){}}
+/* la détection des noms ne connaît que le français : pour un texte anglais, Flare lit lui-même l'histoire */
+const english=()=>(text.match(/\b(the|and|she|he|his|her|is|was|they|with)\b/gi)||[]).length>(text.match(/\b(le|la|les|une?|des|et|il|elle|est|dans|avec|son|sa)\b/gi)||[]).length;
+const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():english()?'':castText();
+const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story and show its main characters (4 at most) and its important objects:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
+function sceneAuto(p){const i=isSample()?SAMPLEP.indexOf(p):-1;
+  return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} faithfully (in French or English): « ${p.slice(0,1500)} »`;}
+const pk=p=>String(hash(p)),sheetKey=()=>bookId()+':sheet',pageKey=p=>bookId()+':p'+pk(p);
+const urls=new Map(); /* clé -> adresse locale, null si l'image n'existe pas */
+async function urlFor(k){if(!urls.has(k)){const b=await dbGet(k);if(!urls.has(k))urls.set(k,b?URL.createObjectURL(b):null);}return urls.get(k);}
+async function keep(k,blob){const old=urls.get(k);urls.set(k,URL.createObjectURL(blob));if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);blobs.set(k,blob);
+  try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('img','readwrite');t.objectStore('img').put(blob,k);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error);});return true;}catch(e){return false;}}
+const blobs=new Map();
+async function blobFor(k){return blobs.get(k)||await dbGet(k);}
+
+function showApproved(p){
+  const img=$('img'),m=book().pages[pk(p)],k=pageKey(p);
+  const none=t=>{img.classList.remove('ok');img.dataset.u='';img.removeAttribute('src');$('picmsg').textContent=t;};
+  if(!m){none('Image pas encore créée.');return;}
+  if(!m.ok){none('Image à valider par l’enseignant.');return;}
+  if(!urls.has(k)){none('Chargement de l’image…');urlFor(k).then(()=>{if(flare()&&pages[page]===p)showPicture();});return;}
+  const u=urls.get(k);if(!u){none('Image absente de cet appareil.');return;}
+  if(img.dataset.u!==u){img.classList.remove('ok');img.dataset.u=u;img.src=u;}$('picmsg').textContent='';}
+
+let teacher=null,working=''; /* teacher : null = inconnu, false = non, true = oui */
+const LOGIN='/.auth/login/aad?post_login_redirect_uri=/illustre.html',LOGOUT='/.auth/logout?post_logout_redirect_uri=/illustre.html';
+async function whoAmI(){
+  let c=null;try{const r=await fetch('/.auth/me',{cache:'no-store'});if(r.ok)c=(await r.json()).clientPrincipal;}catch(e){}
+  teacher=!!c&&(c.userRoles||[]).map(x=>String(x).toLowerCase()).includes('enseignant');
+  const w=$('who');w.textContent='';const a=document.createElement('a'),t=document.createElement('span');
+  if(c){t.textContent=teacher?`Connecté : ${c.userDetails}`:`${c.userDetails} n’a pas encore l’accès enseignant. Ouvrez d’abord votre lien d’invitation.`;a.href=LOGOUT;a.textContent='Se déconnecter';}
+  else{t.textContent='Connectez-vous pour créer des images.';a.href=LOGIN;a.textContent='Se connecter avec Microsoft';}
+  w.append(t,a);studioState();}
+
+const ERR={forbidden:'Accès refusé : connectez-vous avec le compte enseignant invité.',not_configured:'Flare n’est pas encore relié : les réglages Azure manquent.',bad_request:'Demande refusée : la description est vide ou trop longue.',sheet_required:'La fiche des personnages manque ou n’est pas lisible.',daily_limit:'Limite d’images du jour atteinte. Réessayez demain.',filtered:'Le filtre de sécurité a refusé cette demande. Reformulez la description.',busy:'Trop de demandes à la fois. Attendez une minute puis réessayez.',bad_key:'La clé Azure est refusée. Vérifiez IMAGE_KEY.',bad_deployment:'Modèle introuvable. Vérifiez IMAGE_DEPLOYMENT et IMAGE_ENDPOINT.',timeout:'L’image a pris trop de temps. Elle a pu être facturée. Réessayez.',failed:'L’image n’a pas pu être créée. Réessayez.'};
+const say=t=>{$('stMsg').textContent=t;};
+const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(b);});
+async function ask(body){
+  let r;try{r=await fetch('/api/book-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw 'failed';}
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok||!j.image)throw r.status===401?'forbidden':r.status===504?'timeout':(j.error||'failed');
+  const s=atob(j.image),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  return new Blob([b],{type:j.type==='image/png'?'image/png':'image/jpeg'});}
+const LOST=' Attention : cet appareil n’a pas pu l’enregistrer, elle disparaîtra à la fermeture.';
+
+async function setSheet(blob,b,k){const ok=await keep(k,blob);b.has=true;b.ok=false;b.ver++;saveBooks();return ok;}
+async function makeSheet(){
+  if(working)return;const b=book(),k=sheetKey();working='sheet';say('La fiche se dessine… (jusqu’à 45 secondes)');studioState();
+  try{const ok=await setSheet(await ask({kind:'sheet',prompt:$('shTxt').value.trim().slice(0,MAXP)}),b,k);say('Fiche créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
+  catch(e){say(ERR[e]||ERR.failed);}
+  working='';drawStudio();}
+async function makePage(p,quiet){
+  const b=book(),k=pageKey(p),id=pk(p),ver=b.ver,ref=await blobFor(sheetKey());
+  if(!ref){say(ERR.sheet_required);return false;}
+  working=id;if(!quiet)say('L’image se dessine… (jusqu’à 45 secondes)');studioState();let done=false;
+  try{const scene=(b.scenes[id]??sceneAuto(p)).trim();
+    const blob=await ask({kind:'page',prompt:`${b.start.trim()}\n\n${(b.sheet==null?looks():b.sheet.replace(SHEET,'')).trim().slice(0,1800)}\n\nScene:\n${scene}`.slice(0,MAXP),ref:await toB64(ref)});
+    const ok=await keep(k,blob);b.pages[id]={ok:false,ver};saveBooks();done=true;say('Image créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
+  catch(e){say(ERR[e]||ERR.failed);}
+  working='';drawStudio();if(flare())showPicture();return done;}
+const missing=()=>pages.filter((p,i)=>pages.indexOf(p)===i&&(!book().pages[pk(p)]||book().pages[pk(p)].ver!==book().ver));
+async function makeAll(){
+  if(working)return;const list=missing(),id=bookId();if(!list.length)return;
+  if(!confirm(`Créer ${list.length} image${list.length>1?'s':''} ? Chaque image est payante.`))return;
+  for(let i=0;i<list.length;i++){if(bookId()!==id||!flare())break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;}}
+
+function pic(box,k,alt,empty){urlFor(k).then(u=>{if(!box.isConnected)return;box.textContent='';if(u){const im=document.createElement('img');im.src=u;im.alt=alt;box.append(im);}else box.textContent=empty;});}
+function studioState(){
+  if($('studio').hidden)return;const b=book(),no=!teacher||!!working;
+  $('shGo').disabled=no;$('shImp').disabled=!!working;$('shOk').disabled=!b.has||b.ok||!!working;
+  $('shState').textContent=!b.has?'':b.ok?'Fiche validée':'À vérifier';
+  $('allGo').disabled=no||!b.ok||!missing().length;
+  document.querySelectorAll('#shots .shot').forEach(d=>{const m=b.pages[d.dataset.k];
+    d.querySelector('.go').disabled=no||!b.ok;d.querySelector('.go').textContent=m?'Refaire l’image':'Créer l’image';
+    d.querySelector('.ok').disabled=!m||!!working;d.querySelector('.ok').textContent=m&&m.ok?'Retirer du livre':'Valider l’image';
+    d.querySelector('.state').textContent=working===d.dataset.k?'En cours…':!m?'':(m.ok?'Validée':'À vérifier')+(m.ver!==b.ver?' (faite avec une ancienne fiche)':'');});
+}
+function drawStudio(){
+  if($('studio').hidden)return;const b=book();
+  $('shTxt').value=b.sheet??sheetAuto();$('stTxt').value=b.start;pic($('shPic'),sheetKey(),'Fiche des personnages','Pas encore de fiche');
+  const box=$('shots');box.textContent='';
+  pages.forEach((p,i)=>{if(pages.indexOf(p)!==i)return;const id=pk(p),d=document.createElement('div');d.className='shot';d.dataset.k=id;
+    d.innerHTML=`<div><p class="ex"></p><label for="sc${i}">Scène de la page ${i+1}</label><textarea id="sc${i}" maxlength="1800"></textarea><div class="row"><button class="b2 pri go"></button><button class="b2 au">Proposer</button></div></div><div><div class="frame"></div><div class="row"><button class="b2 ok"></button><span class="state"></span></div></div>`;
+    d.querySelector('.ex').textContent=`« ${p.length>140?p.slice(0,140)+'…':p} »`;
+    const t=d.querySelector('textarea');t.value=b.scenes[id]??sceneAuto(p);t.oninput=()=>{b.scenes[id]=t.value;saveBooks();};
+    d.querySelector('.au').onclick=()=>{delete b.scenes[id];saveBooks();t.value=sceneAuto(p);};
+    d.querySelector('.go').onclick=()=>{if(!working)makePage(p);};
+    d.querySelector('.ok').onclick=()=>{const m=b.pages[id];if(!m)return;m.ok=!m.ok;saveBooks();studioState();showPicture();};
+    box.append(d);pic(d.querySelector('.frame'),pageKey(p),`Illustration de la page ${i+1}`,'Pas encore d’image');});
+  studioState();}
+function syncStudio(){const f=flare(),was=$('studio').hidden;$('eng').value=st.eng;$('studio').hidden=!(f&&st.ai);
+  $('castBox').hidden=$('privFree').hidden=$('prep').hidden=$('picbar').hidden=$('hintBox').hidden=f;$('privFlare').hidden=!f;
+  if(was&&!$('studio').hidden)drawStudio();}
+async function clearBook(){if(working||!confirm('Effacer la fiche et toutes les images Flare de ce livre ? Les refaire sera payant.'))return;
+  const id=bookId();try{const d=await db();d.transaction('img','readwrite').objectStore('img').delete(IDBKeyRange.bound(id+':',id+':\uffff'));}catch(e){}
+  for(const k of [...urls.keys()])if(k.startsWith(id+':')){const u=urls.get(k);if(u)URL.revokeObjectURL(u);urls.delete(k);blobs.delete(k);}
+  const b=book();b.has=b.ok=false;b.pages={};saveBooks();say('Images effacées.');drawStudio();showPicture();}
+$('shTxt').oninput=()=>{book().sheet=$('shTxt').value;saveBooks();};
+$('stTxt').oninput=()=>{book().start=$('stTxt').value;saveBooks();};
+$('stReset').onclick=()=>{book().start=START;saveBooks();$('stTxt').value=START;};
+$('shAuto').onclick=()=>{book().sheet=null;saveBooks();$('shTxt').value=sheetAuto();};
+$('shGo').onclick=makeSheet;$('allGo').onclick=makeAll;
+$('shOk').onclick=()=>{const b=book();b.ok=true;saveBooks();say('Fiche validée. Vous pouvez créer les pages.');studioState();};
+$('shImp').onclick=()=>$('shFile').click();
+$('shFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||working)return;const b=book(),k=sheetKey();
+  try{const im=await createImageBitmap(f),z=Math.min(1,1536/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*z);c.height=Math.round(im.height*z);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(!j)throw 0;const ok=await setSheet(j,b,k);say('Fiche importée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
+  catch(_){say('Ce fichier n’est pas une image lisible (PNG ou JPEG).');}
+  drawStudio();};
+
 /* ---------- plein écran ---------- */
 const stage=$('stage');let full=false;
 function setFull(on){full=on;stage.classList.toggle('full',on);$('fsLb').textContent=on?'Quitter':'Plein écran';$('fsBtn').setAttribute('aria-label',on?'Quitter le plein écran':'Plein écran');
@@ -376,7 +551,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full&&!document.ful
 function syncUI(){
   const S=$('txt').style;S.setProperty('--ff',`"${st.font}",Lexend,Verdana,sans-serif`);S.setProperty('--fs',st.fs+'px');S.setProperty('--ls',st.ls+'em');S.setProperty('--ws','.3em');S.setProperty('--lh',st.lh);
   S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className='sy-'+st.sy;
-  $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;
+  $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;syncStudio();
   for(const [id,f] of [['fs',v=>v+' px'],['ls',v=>Math.round(v*100)+' %'],['lh',v=>(+v).toFixed(1)],['rate',v=>'× '+(+v).toFixed(2)]]){$(id).value=st[id];$('o_'+id).textContent=f(st[id]);}
   document.querySelectorAll('#syMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.sy));
   save();showPicture();updatePrep();
@@ -385,6 +560,7 @@ function syncUI(){
 $('font').onchange=e=>{st.font=e.target.value;syncUI();};
 $('autoNext').onchange=e=>{st.auto=e.target.checked;syncUI();};
 $('ai').onchange=e=>{st.ai=e.target.checked;syncUI();};
+$('eng').onchange=e=>{st.eng=e.target.value;queue=[];if(flare())whoAmI();syncUI();pump();};
 $('syMode').onclick=e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;syncUI();}};
 
 /* ---------- édition ---------- */
@@ -392,11 +568,11 @@ let editing=false;
 function setEdit(on){editing=on;$('edit').classList.toggle('open',on);$('book').style.display=on?'none':'';$('editLb').textContent=on?'Retour au livre':'Modifier le texte';
   if(on){stopSpeech();$('src').value=text;$('src').focus();}}
 $('editBtn').onclick=()=>setEdit(!editing);
-$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();showCast();updatePrep();};
+$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();showCast();updatePrep();drawStudio();};
 $('sample').onclick=()=>{$('src').value=SAMPLE;};
 $('fromV1').onclick=()=>{try{const s=JSON.parse(localStorage.getItem('lecteur-dys-v1')||'null');if(s&&s.text){$('src').value=s.text;return;}}catch(e){}$('src').value='';$('src').placeholder="Aucun texte trouvé dans le lecteur classique sur cet appareil.";};
 
-buildPages();syncUI();renderPage();showCast();
+buildPages();syncUI();renderPage();showCast();drawStudio();if(flare())whoAmI();
 }
 </script>
 </body>
