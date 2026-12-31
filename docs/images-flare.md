@@ -30,6 +30,7 @@ Les livres (texte, fiche, scènes, images) sont enregistrés automatiquement dan
 
 ### Assistant de l'enseignant
 - **Modèle :** `gpt-6-luna` (Sweden Central, Data Zone Standard : traitement dans l'Union européenne), dans la même ressource Foundry que Flare.
+- **Où le trouver :** bouton « Espace enseignant » en haut du Lecteur illustré. La fenêtre se déplace, se dimensionne, se réduit, s'agrandit et se ferme. Elle est fermée à chaque ouverture de la page et se referme après 10 minutes sans activité de l'enseignant. Fermer ne déconnecte pas : sur un ordinateur partagé, utiliser « Se déconnecter ».
 - **Fonction :** `api/src/functions/assistant.js`, à l'adresse `/api/assistant`, réservée au rôle `enseignant`.
 - **Il propose** un texte, une fiche, une consigne ou des scènes. L'enseignant voit avant / après, puis accepte ou refuse. Il peut annuler.
 - **Il ne crée et ne valide aucune image**, et ne peut pas changer les règles ajoutées par le serveur.
