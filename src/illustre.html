@@ -215,8 +215,8 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       <textarea id="stTxt" maxlength="1200"></textarea>
       <div class="row"><button class="b2" id="stReset">Rétablir la consigne</button></div>
       <h3>3. Scène de chaque page</h3>
-      <p>Toutes les images sont en style dessin animé. Vérifiez chaque image : seules les images validées apparaissent dans le livre.</p>
-      <div class="row" style="margin-bottom:16px"><button class="b2 pri" id="allGo">Créer les images manquantes</button></div>
+      <p>Toutes les images sont en style dessin animé. Un seul clic crée la fiche si elle manque, puis toutes les pages. Vérifiez ensuite chaque image : seules les images validées apparaissent dans le livre.</p>
+      <div class="row" style="margin-bottom:16px"><button class="b2 pri" id="allGo">Créer toutes les images</button></div>
       <div id="shots"></div>
     </div>
   </section>
@@ -492,18 +492,21 @@ async function makePage(p,quiet){
   working='';drawStudio();showPicture();return done;}
 const missing=()=>pages.filter((p,i)=>pages.indexOf(p)===i&&(!book().pages[pk(p)]||book().pages[pk(p)].ver!==book().ver||book().pages[pk(p)].redo));
 async function makeAll(){
-  if(working)return;const list=missing(),id=bookId();if(!list.length)return;
-  if(!confirm(`Créer ${list.length} image${list.length>1?'s':''} ? Chaque image est payante.`))return;
-  for(let i=0;i<list.length;i++){if(bookId()!==id)break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;}}
+  if(working)return;const id=bookId(),first=!book().has;let list=missing();if(!list.length)return;
+  if(!confirm(`Créer ${first?'la fiche des personnages et ':''}${list.length} image${list.length>1?'s':''} ? Chaque image est payante. Vous les validerez ensuite.`))return;
+  if(first){await makeSheet();if(bookId()!==id||!book().has)return;list=missing();}
+  let n=0;
+  for(let i=0;i<list.length;i++){if(bookId()!==id)break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;n++;}
+  if(n&&n===list.length)say(`${n>1?n+' images créées':'Image créée'}${first?', avec la fiche':''}. Vérifiez-les puis validez-les : les élèves ne voient que les images validées.`+($('stMsg').textContent.includes(LOST)?LOST:''));}
 
 function pic(box,k,alt,empty){urlFor(k).then(u=>{if(!box.isConnected)return;box.textContent='';if(u){const im=document.createElement('img');im.src=u;im.alt=alt;box.append(im);}else box.textContent=empty;});}
 function studioState(){
   if($('studio').hidden)return;const b=book(),no=!teacher||!!working;
   $('shGo').disabled=no;$('shImp').disabled=!!working;$('shOk').disabled=!b.has||b.ok||!!working;
   $('shState').textContent=!b.has?'':b.ok?'Fiche validée':'À vérifier';
-  $('allGo').disabled=no||!b.ok||!missing().length;
+  $('allGo').disabled=no||!missing().length;
   document.querySelectorAll('#shots .shot').forEach(d=>{const m=b.pages[d.dataset.k];
-    d.querySelector('.go').disabled=no||!b.ok;d.querySelector('.go').textContent=m?'Refaire l’image':'Créer l’image';
+    d.querySelector('.go').disabled=no||!b.has;d.querySelector('.go').textContent=m?'Refaire l’image':'Créer l’image';
     d.querySelector('.ok').disabled=!m||!!working;d.querySelector('.ok').textContent=m&&m.ok?'Retirer du livre':'Valider l’image';
     d.querySelector('.state').textContent=working===d.dataset.k?'En cours…':!m?'':(m.ok?'Validée':'À vérifier')+(m.ver!==b.ver?' (faite avec une ancienne fiche)':m.redo?' (scène modifiée : à refaire)':'');});
   aiState();
