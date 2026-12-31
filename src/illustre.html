@@ -41,6 +41,12 @@ button,select,input,textarea{font:inherit}
 .sy-col .s:nth-child(even){color:var(--sb)}
 .sy-arc .s{border-bottom:.09em solid var(--sa);border-radius:0 0 50% 50%/0 0 .28em .28em;padding-bottom:.04em;margin:0 .02em}
 .sy-arc .s:nth-child(even){border-bottom-color:var(--sb)}
+.cf-bd .L-b,.cf-bd .L-d,.cf-pq .L-p,.cf-pq .L-q{font-weight:700;border-radius:.15em;padding:0 .04em}
+.cf-bd .L-b{color:#0047c2!important;background:#cfe0ff}
+.cf-bd .L-d{color:#b34200!important;background:#ffe0c7}
+.cf-pq .L-p{color:#0f7a30!important;background:#cff3da}
+.cf-pq .L-q{color:#7a1fc7!important;background:#ecdcff}
+.sw{display:inline-block;width:1.4em;text-align:center;font-weight:700;border-radius:4px;font-family:Andika,sans-serif}
 .w{cursor:pointer;border-radius:.2em;transition:background .12s,box-shadow .12s}
 .w:hover{background:#1a56db14}
 .w.rd{background:#ffe066;box-shadow:0 0 0 .1em #ffe066}
@@ -53,6 +59,7 @@ button,select,input,textarea{font:inherit}
 .picmsg:empty{display:none}
 .b2{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:500;cursor:pointer}
 .b2.pri{background:var(--band);border-color:var(--band);color:#fff}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .dots button{width:16px;height:16px;border-radius:50%;border:2px solid var(--band);background:#fff;padding:0;cursor:pointer}
 .dots button[aria-current=true]{background:var(--band)}
 #edit{display:none;background:var(--tray);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:16px}
@@ -203,6 +210,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
     <div class="f"><label for="lh">Espace entre les lignes <output id="o_lh"></output></label><input type="range" id="lh" min="1.4" max="3" step="0.1"></div>
     <h3>Syllabes</h3>
     <div class="seg" id="syMode"><button data-v="col">Couleurs</button><button data-v="arc">Arcs</button><button data-v="none">Aucune</button></div>
+    <h3>Lettres qui se ressemblent</h3>
+    <label class="chk"><input type="checkbox" id="cbd"> Repérer <span class="sw" style="color:#0047c2;background:#cfe0ff">b</span> et <span class="sw" style="color:#b34200;background:#ffe0c7">d</span></label>
+    <label class="chk"><input type="checkbox" id="cpq"> Repérer <span class="sw" style="color:#0f7a30;background:#cff3da">p</span> et <span class="sw" style="color:#7a1fc7;background:#ecdcff">q</span></label>
     <h3>Voix</h3>
     <div class="f"><label for="voice">Voix française</label><select id="voice"></select><p id="vmsg"></p></div>
     <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
@@ -224,7 +234,7 @@ Paul habite près de la plage, à Mahébourg. Chaque samedi, il part pêcher ave
 Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et une tortue qui plonge sous l'eau.
 
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
-const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
+const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',bd:true,pq:true,rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
 let st={...DEF},text=SAMPLE,page=0,casts={},cur='';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;casts=s.casts||{};if(typeof s.cur==='string')cur=s.cur;}}catch(e){}
@@ -255,6 +265,7 @@ function syllables(word){
 }
 
 /* ---------- pages ---------- */
+function letters(s){return [...s].map(ch=>'bdpq'.includes(ch)?`<span class="L L-${ch}">${ch}</span>`:esc(ch)).join('')}
 const WORD=/[A-Za-zÀ-ÖØ-öø-ÿœŒæÆ]+/g;
 let pages=[],toks=[];
 const paras=()=>text.split(/\n\s*\n|\n/).map(p=>p.trim()).filter(Boolean);
@@ -264,7 +275,7 @@ function renderPage(){
   stopSpeech();
   const p=pages[page];toks=[];let h='',last=0;
   const add=(s,isW)=>{const k=toks.length;toks.push({s,w:isW});
-    h+=isW?`<span class="w" data-k="${k}">${syllables(s).map(x=>`<span class="s">${esc(x)}</span>`).join('')}</span>`:esc(s);};
+    h+=isW?`<span class="w" data-k="${k}">${syllables(s).map(x=>`<span class="s">${letters(x)}</span>`).join('')}</span>`:esc(s);};
   p.replace(WORD,(m,off)=>{if(off>last)add(p.slice(last,off),false);add(m,true);last=off+m.length;return m;});
   if(last<p.length)add(p.slice(last),false);
   $('txt').innerHTML=`<p>${h}</p>`;
@@ -506,7 +517,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full&&!document.ful
 /* ---------- réglages ---------- */
 function syncUI(){
   const S=$('txt').style;S.setProperty('--ff',`"${st.font}",Lexend,Verdana,sans-serif`);S.setProperty('--fs',st.fs+'px');S.setProperty('--ls',st.ls+'em');S.setProperty('--ws','.3em');S.setProperty('--lh',st.lh);
-  S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className='sy-'+st.sy;
+  S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className=`sy-${st.sy}${st.bd?' cf-bd':''}${st.pq?' cf-pq':''}`;$('cbd').checked=st.bd;$('cpq').checked=st.pq;
   $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;syncStudio();
   for(const [id,f] of [['fs',v=>v+' px'],['ls',v=>Math.round(v*100)+' %'],['lh',v=>(+v).toFixed(1)],['rate',v=>'× '+(+v).toFixed(2)]]){$(id).value=st[id];$('o_'+id).textContent=f(st[id]);}
   document.querySelectorAll('#syMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.sy));
@@ -515,6 +526,8 @@ function syncUI(){
 ['fs','ls','lh','rate'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;syncUI();});
 $('font').onchange=e=>{st.font=e.target.value;syncUI();};
 $('autoNext').onchange=e=>{st.auto=e.target.checked;syncUI();};
+$('cbd').onchange=e=>{st.bd=e.target.checked;syncUI();};
+$('cpq').onchange=e=>{st.pq=e.target.checked;syncUI();};
 $('ai').onchange=e=>{st.ai=e.target.checked;syncUI();};
 $('syMode').onclick=e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;syncUI();}};
 
