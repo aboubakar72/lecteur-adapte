@@ -20,6 +20,11 @@
   },
   "routes": [
     {
+      "route": "/api/book-image",
+      "methods": ["POST"],
+      "allowedRoles": ["enseignant"]
+    },
+    {
       "route": "/malecture-sw.js",
       "headers": {
         "Cache-Control": "no-cache"
