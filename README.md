@@ -10,6 +10,13 @@ Lecteur pour élèves dyslexiques (syllabes colorées, polices lisibles, lecture
 
 Voir [GUIDE-AZURE.md](GUIDE-AZURE.md) pour la mise en ligne.
 
+## Lecteur illustré
+
+Un livre, une image par paragraphe, à l'adresse `/illustre.html`. Les images sont créées par Flare (Microsoft Foundry), en dessin animé, par les enseignants invités, puis validées avant d'être montrées aux élèves. « Mes livres » enregistre les livres sur l'appareil.
+
+- `src/illustre.html`
+- `api/src/functions/bookImage.js` : fonction `/api/book-image`, réservée au rôle `enseignant`
+
 ## MaLecture
 
 Deuxième lecteur du projet éducation, à l'adresse `/malecture.html` : coller un texte, importer un PDF / Word / texte, ou charger un lien web ; lecture à voix haute avec surlignage mot à mot, plein écran et réglage de la vitesse. Installable comme application (PWA).
@@ -20,4 +27,4 @@ Deuxième lecteur du projet éducation, à l'adresse `/malecture.html` : coller 
 
 ## Documentation
 
-- [docs/EDUCATION-image-architecture.md](docs/EDUCATION-image-architecture.md) : architecture cible des images (Microsoft Foundry, « Préparer et mémoriser »). Pas encore implémentée : le site utilise pour l'instant les solutions gratuites (images Pollinations.ai, voix du navigateur) ; le passage à Foundry se fera quand le besoin se fera sentir.
+- [docs/images-flare.md](docs/images-flare.md) : images du Lecteur illustré (Flare dans Microsoft Foundry), réglages Azure, limites et prochaines étapes.

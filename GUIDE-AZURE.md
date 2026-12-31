@@ -28,7 +28,7 @@ Durée : environ 15 minutes. Coût : 0 (offre **Free** d'Azure Static Web Apps).
 3. *Détails de build* :
    - Présélection : **Custom** (Personnalisé).
    - Emplacement de l'application : `/src`
-   - Emplacement de l'API : laisser vide.
+   - Emplacement de l'API : `/api`
    - Emplacement de sortie : laisser vide.
 4. **Vérifier + créer** › **Créer**.
 
@@ -51,7 +51,8 @@ Azure ajoute tout seul un fichier de déploiement dans votre dépôt GitHub et p
 - Azure › ressource › **Domaines personnalisés** › Ajouter. Gratuit (certificat HTTPS inclus), il faut juste posséder le nom de domaine.
 
 ## Bon à savoir
-- Les textes collés et les réglages restent sur l'appareil de l'élève (rien n'est envoyé au serveur).
+- Lecteur adapté et MaLecture : les textes et les réglages restent sur l'appareil. Avec les voix Azure, le texte lu est envoyé à Azure Speech ; les liens web de MaLecture passent par le serveur du site.
+- Lecteur illustré : le texte utilisé pour créer une image et la fiche des personnages sont envoyés à Azure. N'y mettez pas de vrais noms d'élèves.
 - La voix vient du navigateur : meilleure dans Edge sous Windows.
 - La page charge ses polices depuis Google Fonts et jsDelivr : il faut Internet.
 
@@ -74,3 +75,9 @@ La page sait déjà les utiliser. Il suffit de créer la ressource vocale et de 
 - Rechargez le site : la liste « Voix française » commence par **Voix Azure** (Denise, Henri, Éloïse…).
 - Si le quota gratuit est atteint ou qu'Internet coupe, la page reprend automatiquement la voix de l'appareil.
 - Le niveau F0 s'arrête au quota : il ne facture jamais.
+
+## Images Flare (Lecteur illustré, payantes)
+1. Dans Microsoft Foundry, déployez `gpt-image-2.5-flare` (Sweden Central, Global Standard).
+2. Dans la Static Web App › **Variables d'environnement** › **Production**, ajoutez `IMAGE_ENDPOINT`, `IMAGE_KEY`, `IMAGE_DEPLOYMENT` et `IMAGE_QUALITY`. Voir [docs/images-flare.md](docs/images-flare.md).
+3. **Paramètres** › **Role management** › **Invite** : invitez chaque enseignant avec le rôle `enseignant` et le domaine du site.
+4. Créez une alerte dans **Cost Management** › **Budgets**.
