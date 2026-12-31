@@ -41,6 +41,12 @@ button,select,input,textarea{font:inherit}
 .sy-col .s:nth-child(even){color:var(--sb)}
 .sy-arc .s{border-bottom:.09em solid var(--sa);border-radius:0 0 50% 50%/0 0 .28em .28em;padding-bottom:.04em;margin:0 .02em}
 .sy-arc .s:nth-child(even){border-bottom-color:var(--sb)}
+.cf-bd .L-b,.cf-bd .L-d,.cf-pq .L-p,.cf-pq .L-q{font-weight:700;border-radius:.15em;padding:0 .04em}
+.cf-bd .L-b{color:#0047c2!important;background:#cfe0ff}
+.cf-bd .L-d{color:#b34200!important;background:#ffe0c7}
+.cf-pq .L-p{color:#0f7a30!important;background:#cff3da}
+.cf-pq .L-q{color:#7a1fc7!important;background:#ecdcff}
+.sw{display:inline-block;width:1.4em;text-align:center;font-weight:700;border-radius:4px;font-family:Andika,sans-serif}
 .w{cursor:pointer;border-radius:.2em;transition:background .12s,box-shadow .12s}
 .w:hover{background:#1a56db14}
 .w.rd{background:#ffe066;box-shadow:0 0 0 .1em #ffe066}
@@ -53,6 +59,7 @@ button,select,input,textarea{font:inherit}
 .picmsg:empty{display:none}
 .b2{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:500;cursor:pointer}
 .b2.pri{background:var(--band);border-color:var(--band);color:#fff}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .dots button{width:16px;height:16px;border-radius:50%;border:2px solid var(--band);background:#fff;padding:0;cursor:pointer}
 .dots button[aria-current=true]{background:var(--band)}
 #edit{display:none;background:var(--tray);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:16px}
@@ -203,6 +210,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
     <div class="f"><label for="lh">Espace entre les lignes <output id="o_lh"></output></label><input type="range" id="lh" min="1.4" max="3" step="0.1"></div>
     <h3>Syllabes</h3>
     <div class="seg" id="syMode"><button data-v="col">Couleurs</button><button data-v="arc">Arcs</button><button data-v="none">Aucune</button></div>
+    <h3>Lettres qui se ressemblent</h3>
+    <label class="chk"><input type="checkbox" id="cbd"> Repérer <span class="sw" style="color:#0047c2;background:#cfe0ff">b</span> et <span class="sw" style="color:#b34200;background:#ffe0c7">d</span></label>
+    <label class="chk"><input type="checkbox" id="cpq"> Repérer <span class="sw" style="color:#0f7a30;background:#cff3da">p</span> et <span class="sw" style="color:#7a1fc7;background:#ecdcff">q</span></label>
     <h3>Voix</h3>
     <div class="f"><label for="voice">Voix française</label><select id="voice"></select><p id="vmsg"></p></div>
     <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
@@ -224,11 +234,11 @@ Paul habite près de la plage, à Mahébourg. Chaque samedi, il part pêcher ave
 Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et une tortue qui plonge sous l'eau.
 
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
-const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
+const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',bd:true,pq:true,rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
-let st={...DEF},text=SAMPLE,page=0,casts={},cur='';
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;casts=s.casts||{};if(typeof s.cur==='string')cur=s.cur;}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,casts,cur}))}catch(e){}};
+let st={...DEF},text=SAMPLE,page=0,cur='';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;if(typeof s.cur==='string')cur=s.cur;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,cur}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -255,6 +265,7 @@ function syllables(word){
 }
 
 /* ---------- pages ---------- */
+function letters(s){return [...s].map(ch=>'bdpq'.includes(ch)?`<span class="L L-${ch}">${ch}</span>`:esc(ch)).join('')}
 const WORD=/[A-Za-zÀ-ÖØ-öø-ÿœŒæÆ]+/g;
 let pages=[],toks=[];
 const paras=()=>text.split(/\n\s*\n|\n/).map(p=>p.trim()).filter(Boolean);
@@ -264,7 +275,7 @@ function renderPage(){
   stopSpeech();
   const p=pages[page];toks=[];let h='',last=0;
   const add=(s,isW)=>{const k=toks.length;toks.push({s,w:isW});
-    h+=isW?`<span class="w" data-k="${k}">${syllables(s).map(x=>`<span class="s">${esc(x)}</span>`).join('')}</span>`:esc(s);};
+    h+=isW?`<span class="w" data-k="${k}">${syllables(s).map(x=>`<span class="s">${letters(x)}</span>`).join('')}</span>`:esc(s);};
   p.replace(WORD,(m,off)=>{if(off>last)add(p.slice(last,off),false);add(m,true);last=off+m.length;return m;});
   if(last<p.length)add(p.slice(last),false);
   $('txt').innerHTML=`<p>${h}</p>`;
@@ -346,22 +357,6 @@ $('txt').onclick=e=>{const w=e.target.closest('.w');if(!w||playing||!syn)return;
 document.addEventListener('keydown',e=>{if(editing||shelf||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
   if(e.key==='ArrowRight')go(page+1);else if(e.key==='ArrowLeft')go(page-1);else if(e.key===' '){e.preventDefault();$('play').click();}});
 
-/* ---------- personnages (cohérence entre les images) ---------- */
-function castText(){return (casts[hash(text)]??autoCast()).trim();}
-function autoCast(){
-  const t=text,L=[],seen=new Set(),low=t.toLowerCase();
-  const STOP=/^(le|la|les|un|une|des|chaque|quand|il|elle|ils|elles|maman|papa|quelle|quel|ce|cet|cette|ces|dans|puis|après|avant|mais|et|alors|ensuite|aujourd|mon|ma|mes|son|sa|ses|leur|nous|vous|je|tu|on|au|aux|en|sur|sous|pour|avec|tout|tous|toute|oui|non|bonjour|soudain|enfin|demain|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|comme|voici|voilà|où|qui|que|quoi|pourquoi|comment)$/i;
-  const re=/(^|[\s'’(«\"-])([A-ZÀ-Ý][a-zà-ÿ]{2,})/g;let m;
-  while((m=re.exec(t))){const n=m[2],before=t.slice(Math.max(0,m.index-4),m.index+m[1].length).toLowerCase();
-    if(seen.has(n)||STOP.test(n)||/(^|\s)(à|en|au)\s*$/.test(before))continue;seen.add(n);
-    const after=t.slice(m.index,m.index+400).toLowerCase(),il=after.search(/\bil\b/),elle=after.search(/\belle\b/);
-    const girl=elle>=0&&(il<0||elle<il);
-    L.push(girl?`${n} : petite fille mauricienne de 7 ans, cheveux noirs en tresses, robe rouge`:`${n} : petit garçon mauricien de 7 ans, cheveux noirs courts, t-shirt jaune`);}
-  if(/\bpapa\b|\bpère\b/.test(low))L.push('papa : homme mauricien, moustache, chemise bleue');
-  if(/\bmaman\b|\bmère\b/.test(low))L.push('maman : femme mauricienne, cheveux longs, robe verte');
-  if(/\bplage|\bmer\b|lagon|bateau|pirogue/.test(low))L.push('décor : île Maurice, mer turquoise, sable blanc, cocotiers');
-  return L.join('\n');}
-
 /* ---------- studio Flare : fiche personnages, consigne commune, scène par page ---------- */
 const SKEY='lecteur-dys-studio-v1',MAXP=5500;
 let books={};try{books=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){}
@@ -383,12 +378,12 @@ const isSample=()=>pages[0]===SAMPLEP[0];
 const emptyBook=()=>({sheet:null,has:false,ok:false,ver:0,start:START,scenes:{},pages:{}});
 function book(){return books[bookId()]||(books[bookId()]=emptyBook());}
 function saveBooks(){try{localStorage.setItem(SKEY,JSON.stringify(books));return true;}catch(e){return false;}}
-/* la détection des noms ne connaît que le français : pour un texte anglais, Flare lit lui-même l'histoire */
-const english=()=>(text.match(/\b(the|and|she|he|his|her|is|was|they|with)\b/gi)||[]).length>(text.match(/\b(le|la|les|une?|des|et|il|elle|est|dans|avec|son|sa)\b/gi)||[]).length;
-const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():english()?'':castText();
-const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
+const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():'';
+/* Flare lit l'histoire et en déduit l'époque, le lieu et les personnages : rien n'est imposé d'avance */
+const RULES=`Take ages, clothes, period and place from the story. For a real historical figure or a past period, use the correct clothes and objects of that time. If a person appears both as a child and as an adult, draw both. Only if the story gives no place at all, set it in present-day Mauritius.`;
+const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes.\n${RULES}\n« ${text.slice(0,2200)} »`;
 function sceneAuto(p){const i=isSample()?SAMPLEP.indexOf(p):-1;
-  return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} faithfully (in French or English): « ${p.slice(0,1500)} »`;}
+  return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} of the book « ${(pages[0]||'').slice(0,120)} » faithfully, with the right period and place for this story: « ${p.slice(0,1500)} »`;}
 const pk=p=>String(hash(p)),sheetKey=()=>bookId()+':sheet',pageKey=p=>bookId()+':p'+pk(p);
 const urls=new Map(); /* clé -> adresse locale, null si l'image n'existe pas */
 async function urlFor(k){if(!urls.has(k)){const b=await dbGet(k);if(!urls.has(k))urls.set(k,b?URL.createObjectURL(b):null);}return urls.get(k);}
@@ -506,7 +501,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full&&!document.ful
 /* ---------- réglages ---------- */
 function syncUI(){
   const S=$('txt').style;S.setProperty('--ff',`"${st.font}",Lexend,Verdana,sans-serif`);S.setProperty('--fs',st.fs+'px');S.setProperty('--ls',st.ls+'em');S.setProperty('--ws','.3em');S.setProperty('--lh',st.lh);
-  S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className='sy-'+st.sy;
+  S.setProperty('--sa','#1a56db');S.setProperty('--sb','#d62839');$('txt').className=`sy-${st.sy}${st.bd?' cf-bd':''}${st.pq?' cf-pq':''}`;$('cbd').checked=st.bd;$('cpq').checked=st.pq;
   $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;syncStudio();
   for(const [id,f] of [['fs',v=>v+' px'],['ls',v=>Math.round(v*100)+' %'],['lh',v=>(+v).toFixed(1)],['rate',v=>'× '+(+v).toFixed(2)]]){$(id).value=st[id];$('o_'+id).textContent=f(st[id]);}
   document.querySelectorAll('#syMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.sy));
@@ -515,6 +510,8 @@ function syncUI(){
 ['fs','ls','lh','rate'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;syncUI();});
 $('font').onchange=e=>{st.font=e.target.value;syncUI();};
 $('autoNext').onchange=e=>{st.auto=e.target.checked;syncUI();};
+$('cbd').onchange=e=>{st.bd=e.target.checked;syncUI();};
+$('cpq').onchange=e=>{st.pq=e.target.checked;syncUI();};
 $('ai').onchange=e=>{st.ai=e.target.checked;syncUI();};
 $('syMode').onclick=e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;syncUI();}};
 
