@@ -236,9 +236,9 @@ Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
 const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',bd:true,pq:true,rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
-let st={...DEF},text=SAMPLE,page=0,casts={},cur='';
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;casts=s.casts||{};if(typeof s.cur==='string')cur=s.cur;}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,casts,cur}))}catch(e){}};
+let st={...DEF},text=SAMPLE,page=0,cur='';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;if(typeof s.cur==='string')cur=s.cur;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,cur}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -357,22 +357,6 @@ $('txt').onclick=e=>{const w=e.target.closest('.w');if(!w||playing||!syn)return;
 document.addEventListener('keydown',e=>{if(editing||shelf||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
   if(e.key==='ArrowRight')go(page+1);else if(e.key==='ArrowLeft')go(page-1);else if(e.key===' '){e.preventDefault();$('play').click();}});
 
-/* ---------- personnages (cohérence entre les images) ---------- */
-function castText(){return (casts[hash(text)]??autoCast()).trim();}
-function autoCast(){
-  const t=text,L=[],seen=new Set(),low=t.toLowerCase();
-  const STOP=/^(le|la|les|un|une|des|chaque|quand|il|elle|ils|elles|maman|papa|quelle|quel|ce|cet|cette|ces|dans|puis|après|avant|mais|et|alors|ensuite|aujourd|mon|ma|mes|son|sa|ses|leur|nous|vous|je|tu|on|au|aux|en|sur|sous|pour|avec|tout|tous|toute|oui|non|bonjour|soudain|enfin|demain|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|comme|voici|voilà|où|qui|que|quoi|pourquoi|comment)$/i;
-  const re=/(^|[\s'’(«\"-])([A-ZÀ-Ý][a-zà-ÿ]{2,})/g;let m;
-  while((m=re.exec(t))){const n=m[2],before=t.slice(Math.max(0,m.index-4),m.index+m[1].length).toLowerCase();
-    if(seen.has(n)||STOP.test(n)||/(^|\s)(à|en|au)\s*$/.test(before))continue;seen.add(n);
-    const after=t.slice(m.index,m.index+400).toLowerCase(),il=after.search(/\bil\b/),elle=after.search(/\belle\b/);
-    const girl=elle>=0&&(il<0||elle<il);
-    L.push(girl?`${n} : petite fille mauricienne de 7 ans, cheveux noirs en tresses, robe rouge`:`${n} : petit garçon mauricien de 7 ans, cheveux noirs courts, t-shirt jaune`);}
-  if(/\bpapa\b|\bpère\b/.test(low))L.push('papa : homme mauricien, moustache, chemise bleue');
-  if(/\bmaman\b|\bmère\b/.test(low))L.push('maman : femme mauricienne, cheveux longs, robe verte');
-  if(/\bplage|\bmer\b|lagon|bateau|pirogue/.test(low))L.push('décor : île Maurice, mer turquoise, sable blanc, cocotiers');
-  return L.join('\n');}
-
 /* ---------- studio Flare : fiche personnages, consigne commune, scène par page ---------- */
 const SKEY='lecteur-dys-studio-v1',MAXP=5500;
 let books={};try{books=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){}
@@ -394,12 +378,12 @@ const isSample=()=>pages[0]===SAMPLEP[0];
 const emptyBook=()=>({sheet:null,has:false,ok:false,ver:0,start:START,scenes:{},pages:{}});
 function book(){return books[bookId()]||(books[bookId()]=emptyBook());}
 function saveBooks(){try{localStorage.setItem(SKEY,JSON.stringify(books));return true;}catch(e){return false;}}
-/* la détection des noms ne connaît que le français : pour un texte anglais, Flare lit lui-même l'histoire */
-const english=()=>(text.match(/\b(the|and|she|he|his|her|is|was|they|with)\b/gi)||[]).length>(text.match(/\b(le|la|les|une?|des|et|il|elle|est|dans|avec|son|sa)\b/gi)||[]).length;
-const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():english()?'':castText();
-const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
+const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():'';
+/* Flare lit l'histoire et en déduit l'époque, le lieu et les personnages : rien n'est imposé d'avance */
+const RULES=`Take ages, clothes, period and place from the story. For a real historical figure or a past period, use the correct clothes and objects of that time. If a person appears both as a child and as an adult, draw both. Only if the story gives no place at all, set it in present-day Mauritius.`;
+const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes.\n${RULES}\n« ${text.slice(0,2200)} »`;
 function sceneAuto(p){const i=isSample()?SAMPLEP.indexOf(p):-1;
-  return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} faithfully (in French or English): « ${p.slice(0,1500)} »`;}
+  return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} of the book « ${(pages[0]||'').slice(0,120)} » faithfully, with the right period and place for this story: « ${p.slice(0,1500)} »`;}
 const pk=p=>String(hash(p)),sheetKey=()=>bookId()+':sheet',pageKey=p=>bookId()+':p'+pk(p);
 const urls=new Map(); /* clé -> adresse locale, null si l'image n'existe pas */
 async function urlFor(k){if(!urls.has(k)){const b=await dbGet(k);if(!urls.has(k))urls.set(k,b?URL.createObjectURL(b):null);}return urls.get(k);}
