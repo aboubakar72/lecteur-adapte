@@ -103,6 +103,8 @@ async function handler(request, context) {
   try { const u = new URL((process.env.IMAGE_ENDPOINT || '').trim()); if (u.protocol === 'https:') host = u.origin; } catch (e) { /* adresse absente ou invalide */ }
   if (!host || !key || !model) return reply(503, { error: 'not_configured' });
 
+  if (request.method === 'GET') return reply(200, { model }); // nom affiché sous l'assistant : celui du réglage, réellement utilisé
+
   let b;
   try { b = await request.json(); } catch (e) { return reply(400, { error: 'bad_request' }); }
   if (!b || typeof b !== 'object' || !ACTIONS.includes(b.action)) return reply(400, { error: 'bad_request' });
@@ -163,4 +165,4 @@ async function handler(request, context) {
   }
 }
 
-app.http('assistant', { methods: ['POST'], authLevel: 'anonymous', route: 'assistant', handler });
+app.http('assistant', { methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'assistant', handler });

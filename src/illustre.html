@@ -117,6 +117,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
 @media(min-width:760px){#aiForm{grid-template-columns:repeat(3,1fr)}#aiForm .wide{grid-column:1/-1}}
 #aiForm input,#aiForm select{width:100%;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:#14203a}
 #aiMsg{min-height:24px;font-weight:500;color:#14203a!important}
+#aiFoot{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;text-align:center}#aiFoot p{font-size:13px;line-height:1.5;margin:2px 0}
 .prop{border-top:1px solid var(--line);padding:14px 0}.prop h4{margin:0 0 8px;font-size:16px}
 .cmp{display:grid;gap:10px}@media(min-width:760px){.cmp.two{grid-template-columns:1fr 1fr}}
 .cmp div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
@@ -188,8 +189,8 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       <h2>Préparer les images du livre</h2>
       <div class="who" id="who"></div>
       <div id="ai-box">
-        <h3>Assistant</h3>
-        <p>Il propose, vous décidez. N'écrivez jamais le nom ni la situation d'un élève.</p>
+        <h3>Assistant Mon école</h3>
+        <p>Assistant IA. Il propose, vous décidez. N'écrivez jamais le nom ni la situation d'un élève.</p>
         <div class="row"><button class="b2" id="aiWrite" aria-expanded="false">Écrire une histoire</button><button class="b2" id="aiSimple">Simplifier ce texte</button><button class="b2" id="aiImages">Préparer les images</button></div>
         <div id="aiForm" hidden>
           <div class="wide"><label for="aiTopic">Sujet de l'histoire</label><input id="aiTopic" maxlength="300" placeholder="Une tortue perdue sur la plage"></div>
@@ -203,6 +204,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <div class="row"><button class="b2 pri" id="aiAsk">Envoyer</button><button class="b2" id="aiUndo" hidden>Annuler le dernier changement</button></div>
         <p id="aiMsg" role="status"></p>
         <div id="props"></div>
+        <div id="aiFoot"><p>Powered by Microsoft Azure and Microsoft Foundry</p><p id="aiModel" hidden></p><p>Développé par Aboubakar RAJAH</p><p>Microsoft Certified: AI Transformation Leader</p></div>
       </div>
       <p id="stMsg" role="status"></p>
       <h3>1. Fiche des personnages</h3>
@@ -436,7 +438,7 @@ async function whoAmI(){
   const w=$('who');w.textContent='';const a=document.createElement('a'),t=document.createElement('span');
   if(c){t.textContent=teacher?`Connecté : ${c.userDetails}`:`${c.userDetails} n’a pas encore l’accès enseignant. Ouvrez d’abord votre lien d’invitation.`;a.href=LOGOUT;a.textContent='Se déconnecter';}
   else{t.textContent='Réservé aux enseignants invités.';a.href=LOGIN;a.textContent='Se connecter avec Microsoft';}
-  w.append(t,a);$('studio').classList.toggle('locked',!teacher);$('clearImg').hidden=!teacher;studioState();if(shelf)drawShelf();}
+  w.append(t,a);$('studio').classList.toggle('locked',!teacher);$('clearImg').hidden=!teacher;if(teacher)showModel();studioState();if(shelf)drawShelf();}
 
 const ERR={forbidden:'Accès refusé : connectez-vous avec le compte enseignant invité.',not_configured:'Flare n’est pas encore relié : les réglages Azure manquent.',bad_request:'Demande refusée : la description est vide ou trop longue.',sheet_required:'La fiche des personnages manque ou n’est pas lisible.',daily_limit:'Limite d’images du jour atteinte. Réessayez demain.',filtered:'Le filtre de sécurité a refusé cette demande. Reformulez la description.',busy:'Trop de demandes à la fois. Attendez une minute puis réessayez.',bad_key:'La clé Azure est refusée. Vérifiez IMAGE_KEY.',bad_deployment:'Modèle introuvable. Vérifiez IMAGE_DEPLOYMENT et IMAGE_ENDPOINT.',timeout:'L’image a pris trop de temps. Elle a pu être facturée. Réessayez.',failed:'L’image n’a pas pu être créée. Réessayez.'};
 const say=t=>{$('stMsg').textContent=t;};
@@ -593,6 +595,9 @@ $('aiGo').onclick=()=>{const topic=$('aiTopic').value.trim();if(!topic){aiSay(AE
 $('aiSimple').onclick=()=>assist('simplify');$('aiImages').onclick=()=>assist('images');
 $('aiAsk').onclick=()=>{const q=$('aiReq').value.trim();if(!q){aiSay(AERR.bad_request);$('aiReq').focus();return;}assist('ask',{request:q});};
 $('aiUndo').onclick=undoLast;
+let modelAsked=false;
+async function showModel(){if(modelAsked)return;modelAsked=true;try{const r=await fetch('/api/assistant',{cache:'no-store'});if(!r.ok)return;const m=String((await r.json()).model||'');
+  if(m){$('aiModel').textContent='Modèle : '+m.replace(/^gpt-([\d.]+)-?/i,'GPT-$1 ').replace(/ ([a-z])/g,x=>x.toUpperCase()).trim();$('aiModel').hidden=false;}}catch(e){}}
 
 /* ---------- mes livres ---------- */
 const LKEY='lecteur-dys-livres-v1',split=t=>t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
