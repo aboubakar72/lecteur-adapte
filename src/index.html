@@ -44,11 +44,11 @@ button,select,input{font:inherit}
 .w{cursor:pointer;border-radius:6px;transition:background .15s}
 .w:hover{background:color-mix(in srgb,var(--sa) 10%,transparent)}
 .w.rd{background:var(--hl);box-shadow:0 0 0 .08em var(--hl)}
-.cf-bd .L.b,.cf-bd .L.d,.cf-pq .L.p,.cf-pq .L.q{font-weight:700;border-radius:.15em;padding:0 .04em}
-.cf-bd .L.b{color:#0047c2!important;background:#cfe0ff}
-.cf-bd .L.d{color:#b34200!important;background:#ffe0c7}
-.cf-pq .L.p{color:#0f7a30!important;background:#cff3da}
-.cf-pq .L.q{color:#7a1fc7!important;background:#ecdcff}
+.cf-bd .L-b,.cf-bd .L-d,.cf-pq .L-p,.cf-pq .L-q{font-weight:700;border-radius:.15em;padding:0 .04em}
+.cf-bd .L-b{color:#0047c2!important;background:#cfe0ff}
+.cf-bd .L-d{color:#b34200!important;background:#ffe0c7}
+.cf-pq .L-p{color:#0f7a30!important;background:#cff3da}
+.cf-pq .L-q{color:#7a1fc7!important;background:#ecdcff}
 .lm .t{opacity:.16;transition:opacity .2s}
 .lm .t.on{opacity:1}
 .ruler{position:absolute;left:8px;right:8px;z-index:0;border-radius:10px;background:var(--rl);border:2px solid var(--rb);display:none;transition:top .2s,height .2s}
@@ -219,7 +219,7 @@ function syllables(word){
 /* ---------- rendu ---------- */
 const WORD=/[A-Za-zÀ-ÖØ-öø-ÿœŒæÆ]+/g;
 let toks=[],words=[],lines=[],cur=0,lineMode=false;
-function letters(s){return [...s].map(ch=>'bdpq'.includes(ch)?`<span class="L ${ch}">${ch}</span>`:esc(ch)).join('')}
+function letters(s){return [...s].map(ch=>'bdpq'.includes(ch)?`<span class="L L-${ch}">${ch}</span>`:esc(ch)).join('')}
 function render(){
   toks=[];words=[];
   const paras=text.split(/\n+/).map(p=>p.trim()).filter(Boolean);
