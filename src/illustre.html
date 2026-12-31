@@ -51,10 +51,8 @@ button,select,input,textarea{font:inherit}
 .emo{font-size:clamp(56px,8vw,110px);line-height:1.1;text-align:center;letter-spacing:.08em;padding:12px}
 .picmsg{position:absolute;left:10px;right:10px;bottom:10px;padding:6px 10px;border-radius:10px;background:#ffffffd9;color:#14203a;font-size:13px;text-align:center}
 .picmsg:empty{display:none}
-.picbar{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .b2{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:500;cursor:pointer}
 .b2.pri{background:var(--band);border-color:var(--band);color:#fff}
-.hint{margin-top:10px}.hint label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}.hrow{display:flex;gap:8px}.hrow input{flex:1;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}.dots{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .dots button{width:16px;height:16px;border-radius:50%;border:2px solid var(--band);background:#fff;padding:0;cursor:pointer}
 .dots button[aria-current=true]{background:var(--band)}
 #edit{display:none;background:var(--tray);border:2px solid var(--band);border-top:0;border-radius:0 0 14px 14px;padding:16px}
@@ -81,6 +79,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--blue);cursor:pointer
 footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mut);font-size:13px}
 #studio{margin-top:18px;background:var(--tray);border:1px solid var(--line);border-radius:14px;padding:18px}
 #studio[hidden],#studio [hidden],aside [hidden],.scene [hidden]{display:none!important}
+#studio.locked>:not(h2):not(.who){display:none!important}
 #studio h2{font-size:20px;margin:0 0 6px}#studio h3{font-size:17px;margin:22px 0 6px}
 #studio p{margin:6px 0;font-size:14px;color:var(--mut)}
 #studio label{display:block;font-size:14px;font-weight:500;margin:8px 0 4px}
@@ -102,7 +101,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
 #stage.full .scene{flex:1}
 #stage.full #txt{font-size:calc(var(--fs) * 1.3)}
 #stage.full .pic{max-height:calc(100vh - 220px);width:100%;margin:auto}
-#stage.full #editBtn,#stage.full .hint,#stage.full .picbar,#stage.full>.note,#stage.full #edit{display:none!important}
+#stage.full #editBtn,#stage.full>.note,#stage.full #edit{display:none!important}
 @media(max-width:600px){.b .lb{display:none}.b{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -136,9 +135,6 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
         <div id="txt" class="sy-col"></div>
         <div>
           <div class="pic" id="pic"><div class="emo" id="emo" aria-hidden="true"></div><img id="img" alt=""><div class="picmsg" id="picmsg"></div></div>
-          <div class="picbar" id="picbar"><button class="b2" id="regen">Refaire l'image</button></div>
-          <div class="hint" id="hintBox"><label for="hint">Corriger l'image : décrivez ce qu'on doit voir</label>
-            <div class="hrow"><input id="hint" type="text" maxlength="160" placeholder="ex. : un petit bateau bleu, un garçon et son papa"><button class="b2 pri" id="hintGo">Redessiner</button></div></div>
         </div>
       </div>
       <div class="dots" id="dots" aria-label="Pages"></div>
@@ -153,7 +149,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       </div>
     </div>
     <p class="note">Cliquez sur un mot pour l'entendre. Flèches gauche/droite : changer de page. Espace : lire / pause. Bouton plein écran pour projeter (Échap pour sortir).</p>
-    <div id="studio" hidden>
+    <div id="studio" class="locked" hidden>
       <h2>Préparer les images du livre</h2>
       <div class="who" id="who"></div>
       <p id="stMsg" role="status"></p>
@@ -194,16 +190,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
     <div class="f"><label for="rate">Vitesse <output id="o_rate"></output></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05"></div>
     <label class="chk"><input type="checkbox" id="autoNext"> Tourner la page tout seul</label>
     <h3>Illustrations</h3>
-    <div class="f"><label for="eng">Images créées par</label><select id="eng"><option value="free">Service gratuit (Pollinations)</option><option value="flare">Flare, enseignants (Azure)</option></select></div>
-    <div class="f" id="castBox"><label for="cast">Personnages et décor (pour toutes les images)</label>
-      <textarea id="cast" rows="4" style="min-height:110px;font-size:15px" placeholder="ex. : Paul : petit garçon de 7 ans, cheveux noirs courts, t-shirt jaune"></textarea>
-      <div class="row" style="margin-top:6px"><button class="b2 pri" id="castGo">Appliquer à toutes les images</button><button class="b2" id="castAuto">Proposer</button></div>
-      <p class="note">Décrivez chaque personnage une fois (âge, garçon ou fille, cheveux, vêtements) : la description est ajoutée à chaque image pour garder les mêmes personnages. Le service gratuit ne garantit pas une ressemblance parfaite.</p></div>
-    <label class="chk"><input type="checkbox" id="ai"> Créer les images par IA (Internet)</label>
-    <p class="priv" id="privFlare" hidden>Réservé aux enseignants invités. Le texte des demandes et la fiche des personnages sont envoyés à <b>Microsoft Azure</b>, et le traitement peut avoir lieu hors d'Europe. N'y mettez aucun nom réel ni information personnelle. Chaque image créée est payante. Les images restent sur cet appareil : préparez le livre sur celui qui servira en classe.</p>
-    <p class="priv" id="privFree">Gratuit, sans compte. Pour créer une image, le texte de la page est envoyé au service gratuit <b>Pollinations.ai</b>. N'y mettez pas de nom de famille ni d'information personnelle. Le service gratuit fait environ une image toutes les 45 secondes : préparez le livre avant la classe, les images restent ensuite sur cet appareil. Sans IA, des pictogrammes s'affichent.</p>
-    <div class="row"><button class="b2" id="prep">Préparer toutes les images</button><button class="b2" id="clearImg">Effacer les images</button></div>
-    <p class="note" id="prepMsg"></p>
+    <label class="chk"><input type="checkbox" id="ai"> Afficher les images du livre</label>
+    <p class="priv" id="privFlare">Création d'images réservée aux enseignants invités. Le texte des demandes et la fiche des personnages sont envoyés à <b>Microsoft Azure</b>, et le traitement peut avoir lieu hors d'Europe. N'y mettez aucun nom réel ni information personnelle. Chaque image créée est payante. Les images restent sur cet appareil : préparez le livre sur celui qui servira en classe. Tant qu'une image n'est pas validée, un pictogramme s'affiche.</p>
+    <div class="row"><button class="b2" id="clearImg" hidden>Effacer les images de ce livre</button></div>
   </aside>
 </main>
 <footer>Meilleure voix : Microsoft Edge sur Windows, voix « Denise » ou « Henri » (Natural). Découpage en syllabes automatique : quelques mots peuvent être mal coupés.</footer>
@@ -217,11 +206,11 @@ Paul habite près de la plage, à Mahébourg. Chaque samedi, il part pêcher ave
 Le bateau danse sur les vagues. Paul voit des poissons de toutes les couleurs et une tortue qui plonge sous l'eau.
 
 Quand le soleil descend, ils rentrent à la maison. Maman prépare un bon dîner : du riz, des grains et du poisson grillé. Quelle belle journée !`;
-const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true,eng:'free'};
+const DEF={font:'Lexend',fs:36,ls:0.06,lh:2,sy:'col',rate:0.9,voice:'',auto:true,ai:true};
 const KEY='lecteur-dys-v2';
-let st={...DEF},text=SAMPLE,page=0,seeds={},hints={},casts={};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;seeds=s.seeds||{};hints=s.hints||{};casts=s.casts||{};}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,seeds,hints,casts}))}catch(e){}};
+let st={...DEF},text=SAMPLE,page=0,casts={};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st={...DEF,...s.st};if(typeof s.text==='string')text=s.text;casts=s.casts||{};}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,text,casts}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -264,7 +253,6 @@ function renderPage(){
   $('pg').textContent=`Page ${page+1} / ${pages.length}`;
   $('prev').disabled=page===0;$('next').disabled=page>=pages.length-1;
   $('dots').innerHTML=pages.map((_,i)=>`<button aria-label="Page ${i+1}" aria-current="${i===page}" data-i="${i}"></button>`).join('');
-  $('hint').value=hints[hash(p)]||'';
   showPicture();
 }
 function go(i){if(i<0||i>=pages.length)return;page=i;renderPage();}
@@ -275,66 +263,20 @@ $('dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);}
 const EMO=[[/bateau|barque|pirogue/,'⛵'],[/poisson/,'🐟'],[/tortue/,'🐢'],[/vague|mer\b|océan|lagon|eau/,'🌊'],[/plage|sable/,'🏖️'],[/soleil/,'☀️'],[/lune/,'🌙'],[/étoile/,'⭐'],[/pluie|pleut/,'🌧️'],[/nuage/,'☁️'],[/arbre|forêt/,'🌳'],[/fleur/,'🌸'],[/maison/,'🏠'],[/école|classe|maîtresse|maître/,'🏫'],[/livre|lire|lit\b/,'📖'],[/papa|père/,'👨'],[/maman|mère/,'👩'],[/bébé/,'👶'],[/grand-mère|mamie|grand-père|papi/,'👵'],[/chat\b|chats/,'🐱'],[/chien/,'🐶'],[/oiseau|dodo/,'🐦'],[/singe/,'🐒'],[/poule|poulet/,'🐔'],[/vache/,'🐄'],[/riz/,'🍚'],[/pain/,'🍞'],[/fruit|mangue|banane|ananas|letchi/,'🥭'],[/gâteau/,'🎂'],[/dîner|déjeuner|repas|manger/,'🍽️'],[/vélo/,'🚲'],[/bus|voiture/,'🚌'],[/ballon|foot|jouer|jeu/,'⚽'],[/montagne/,'⛰️'],[/nuit|dormir/,'🌙'],[/pêche|pêcher/,'🎣'],[/fête|anniversaire/,'🎉'],[/ami|copain|copine/,'🤝'],[/cœur|aime|amour/,'❤️'],[/belle|joie|content|heureux|rire/,'😊']];
 function emojis(s){const l=s.toLowerCase(),r=[];for(const [re,e] of EMO)if(re.test(l)&&!r.includes(e))r.push(e);return (r.slice(0,4).join('')||'📖');}
 
-/* ---------- images IA gratuites (Pollinations.ai, sans clé) avec cache local ---------- */
-const STYLE="2D cartoon only, clean bold outlines, flat bright vivid colors, children's cartoon illustration, simple friendly rounded shapes, not a photo, not realistic, kind and safe for young children, no text, no letters, no words";
-const EN={pirogue:'wooden pirogue canoe',pirogues:'wooden pirogue canoes',bateau:'boat',bateaux:'boats',barque:'rowing boat',voilier:'sailboat',garçon:'boy',garçons:'boys',fille:'girl',filles:'girls',enfant:'child',enfants:'children',papa:'father',père:'father',maman:'mother',mère:'mother',bébé:'baby',mamie:'grandmother',papi:'grandfather',poisson:'fish',poissons:'fish',tortue:'sea turtle',tortues:'sea turtles',plage:'beach',mer:'sea',lagon:'lagoon',vague:'wave',vagues:'waves',soleil:'sun',lune:'moon',étoile:'star',étoiles:'stars',ciel:'sky',nuage:'cloud',pluie:'rain',maison:'house',école:'school',arbre:'tree',arbres:'trees',cocotier:'coconut palm tree',cocotiers:'coconut palm trees',fleur:'flower',fleurs:'flowers',chat:'cat',chien:'dog',oiseau:'bird',oiseaux:'birds',dodo:'dodo bird',singe:'monkey',poule:'hen',vache:'cow',montagne:'mountain',vélo:'bicycle',bus:'bus',voiture:'car',ballon:'ball',livre:'book',riz:'rice',pain:'bread',gâteau:'cake',mangue:'mango',banane:'banana',table:'table',chapeau:'hat',robe:'dress',chemise:'shirt',filet:'fishing net',canne:'fishing rod',petit:'small',petite:'small',petits:'small',petites:'small',grand:'big',grande:'big',grands:'big',grandes:'big',beau:'beautiful',belle:'beautiful',souriant:'smiling',mauricien:'Mauritian',mauricienne:'Mauritian',ans:'years old',cheveux:'hair',noirs:'black',courts:'short',longs:'long',tresses:'braids',homme:'man',femme:'woman',moustache:'moustache','t':'t',shirt:'shirt',décor:'setting',île:'island',maurice:'Mauritius',turquoise:'turquoise',sable:'sand',souriante:'smiling',content:'happy',contente:'happy',et:'and',avec:'with',dans:'in',sur:'on',sous:'under',près:'near',un:'a',une:'a',des:'some',le:'the',la:'the',les:'the',son:'his',sa:'her',ses:'his'};
-function toEn(t,br=true){return t.replace(/\bde (\d+) ans\b/gi,'$1-year-old').replace(/[A-Za-zÀ-ÿœŒ]+/g,w=>{const l=w.toLowerCase();return COL[l]?(br?'bright ':'')+COL[l]:(EN[l]||w);});}
-const W=768,H=576,GAP=46000;
-const COL={bleu:'blue',bleue:'blue',bleus:'blue',bleues:'blue',rouge:'red',rouges:'red',vert:'green',verte:'green',verts:'green',vertes:'green',jaune:'yellow',jaunes:'yellow',blanc:'white',blanche:'white',blancs:'white',blanches:'white',noir:'black',noire:'black',noirs:'black',noires:'black',rose:'pink',roses:'pink',orange:'orange',violet:'purple',violette:'purple',marron:'brown',gris:'grey',grise:'grey',doré:'golden',dorée:'golden'};
-function colors(t){const w=t.toLowerCase().match(/[a-zà-ÿœ]+/g)||[],SK=/^(petit|petite|petits|petites|grand|grande|grands|grandes|beau|belle|gros|grosse|joli|jolie|très|tout|toute|clair|foncé|vieux|vieille|nouveau|nouvelle)$/,r=[];
-  w.forEach((x,i)=>{if(!COL[x])return;let j=i-1;while(j>=0&&(SK.test(w[j])||COL[w[j]]))j--;if(j>=0&&w[j].length>2)r.push(`${w[j]} = ${COL[x]}`);});return [...new Set(r)];}
-function promptOf(p){const k=hash(p),h=(hints[k]||'').trim(),txt=p.replace(/\s+/g,' ').slice(0,260).replace(/[.!?…\s]+$/,''),c=colors(h+' '+txt);
-  const cs=c.map(x=>{const [n,col]=x.split(' = ');return `the ${EN[n]||n} is entirely painted bright ${col}`;});
-  const he=h?toEn(h):'',ce=castText()?toEn(castText().replace(/\n+/g,'; '),false):'';
-  return `${he?`${he}. `:''}${cs.length?`Important: ${cs.join(', ')}. `:''}${ce?`Same characters on every page, always drawn identically: ${ce}. `:''}${STYLE}.${he?` Main subject: ${he}.`:''} Scene from a French story: ${txt}${cs.length?`. Again: ${cs.join(', ')}`:''}`;}
-function urlOf(p){const k=hash(p),seed=(hash(text)+(seeds[k]||0)*7919)%1000000; /* même graine pour toutes les pages : style plus régulier */
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptOf(p))}?width=${W}&height=${H}&seed=${seed}&nologo=true&safe=true`;}
+/* ---------- images enregistrées sur l'appareil ---------- */
 let dbP=null;
 function db(){return dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('lecteur-illustre',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
 async function dbGet(k){try{const d=await db();return await new Promise(r=>{const q=d.transaction('img').objectStore('img').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null);});}catch(e){return null;}}
-async function dbPut(k,v){try{const d=await db();d.transaction('img','readwrite').objectStore('img').put(v,k);}catch(e){}}
-async function dbClear(){try{const d=await db();const o=d.transaction('img','readwrite').objectStore('img');o.delete(IDBKeyRange.bound('http','http\uffff')); /* garde les images Flare, payantes */}catch(e){}}
-const mem=new Map();let queue=[],busy=false,drawing='',nextAt=0,cdTimer=0;
-function want(u,front){if(mem.has(u))return;queue=queue.filter(x=>x!==u);front?queue.unshift(u):queue.push(u);pump();}
-async function pump(){
-  if(busy||!queue.length||flare())return;
-  busy=true;const u=queue[0];
-  const cached=await dbGet(u);
-  if(cached){if(queue[0]===u)queue.shift();mem.set(u,URL.createObjectURL(cached));busy=false;showPicture();pump();return;}
-  const wait=nextAt-Date.now();
-  if(wait>0){busy=false;clearTimeout(cdTimer);cdTimer=setTimeout(pump,Math.min(wait,1000));return;}
-  if(queue[0]!==u||mem.has(u)){busy=false;pump();return;}
-  drawing=u;showPicture();
-  let ok=false,retry=0;
-  try{const r=await fetch(u,{mode:'cors'});
-    if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();await dbPut(u,b);mem.set(u,URL.createObjectURL(b));ok=true;}
-    else retry=(+r.headers.get('retry-after')||45)*1000;}
-  catch(e){mem.set(u,u);ok=true;} /* CORS refusé : on laisse le navigateur charger l'image directement */
-  busy=false;drawing='';nextAt=Date.now()+Math.max(GAP,retry);
-  if(ok)queue=queue.filter(x=>x!==u);
-  showPicture();pump();updatePrep();
-}
+/* efface les images de l'ancien service gratuit (pas toujours en dessin animé) */
+async function purgeOld(){try{const d=await db();d.transaction('img','readwrite').objectStore('img').delete(IDBKeyRange.bound('http','http\uffff'));}catch(e){}}
 function showPicture(){
   const p=pages[page],img=$('img');$('emo').textContent=emojis(p);
   if(!st.ai){img.classList.remove('ok');img.removeAttribute('src');$('picmsg').textContent='';return;}
-  if(flare()){showApproved(p);return;}
-  const u=urlOf(p),src=mem.get(u);
-  if(src){if(img.dataset.u!==u){img.classList.remove('ok');img.dataset.u=u;img.src=src;}$('picmsg').textContent='';return;}
-  img.classList.remove('ok');img.dataset.u='';img.removeAttribute('src');
-  want(u,true);
-  const w=Math.ceil((nextAt-Date.now())/1000);
-  $('picmsg').textContent=drawing===u?'L’image se dessine…':(w>0?`Image dans ${w} s…`:'Image en préparation…');
+  showApproved(p);
 }
 $('img').onload=e=>e.target.classList.add('ok');
 $('img').onerror=e=>{e.target.classList.remove('ok');if(st.ai)$('picmsg').textContent='Image indisponible : pictogrammes affichés.';};
-$('hintGo').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);hints[k]=$('hint').value.trim();save();showPicture();updatePrep();};
-$('hint').onkeydown=e=>{if(e.key==='Enter')$('hintGo').click();};
-$('regen').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}const k=hash(pages[page]);seeds[k]=(seeds[k]||0)+1;save();showPicture();};
-function updatePrep(){if(!st.ai||flare()){$('prepMsg').textContent='';return;}const all=pages.map(urlOf),done=all.filter(u=>mem.has(u)).length;
-  $('prepMsg').textContent=done<all.length?`Images prêtes : ${done} / ${all.length}`:(all.length?'Toutes les images sont prêtes.':'');}
-$('prep').onclick=()=>{if(!st.ai){st.ai=true;syncUI();}pages.forEach(p=>want(urlOf(p),false));updatePrep();};
-$('clearImg').onclick=async()=>{if(flare()){clearBook();return;}await dbClear();mem.forEach(v=>v.startsWith('blob:')&&URL.revokeObjectURL(v));mem.clear();queue=[];$('img').dataset.u='';showPicture();updatePrep();};
-setInterval(()=>{if(st.ai&&!flare()&&!mem.has(urlOf(pages[page])))showPicture();},1000);
+$('clearImg').onclick=()=>clearBook();
 
 /* ---------- voix (navigateur, gratuite) ---------- */
 const syn=window.speechSynthesis;let voices=[],playing=false,paused=false,sents=[],si=0,run=0,est=0;
@@ -401,12 +343,8 @@ function autoCast(){
   if(/\bmaman\b|\bmère\b/.test(low))L.push('maman : femme mauricienne, cheveux longs, robe verte');
   if(/\bplage|\bmer\b|lagon|bateau|pirogue/.test(low))L.push('décor : île Maurice, mer turquoise, sable blanc, cocotiers');
   return L.join('\n');}
-function showCast(){$('cast').value=castText();}
-$('castAuto').onclick=()=>{$('cast').value=autoCast();};
-$('castGo').onclick=()=>{casts[hash(text)]=$('cast').value;save();if(!st.ai){st.ai=true;syncUI();}$('img').dataset.u='';showPicture();updatePrep();};
 
 /* ---------- studio Flare : fiche personnages, consigne commune, scène par page ---------- */
-function flare(){return st.eng==='flare';}
 const SKEY='lecteur-dys-studio-v1',MAXP=5500;
 let books={};try{books=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){}
 const START=`Use the attached character sheet as the exact reference. Keep the same faces, hair, clothes, colours, objects and drawing style. 2D cartoon only, never realistic. One clear scene, simple background, landscape format. Only show the characters named in the scene. No text or letters.`;
@@ -429,7 +367,7 @@ function saveBooks(){try{localStorage.setItem(SKEY,JSON.stringify(books));}catch
 /* la détection des noms ne connaît que le français : pour un texte anglais, Flare lit lui-même l'histoire */
 const english=()=>(text.match(/\b(the|and|she|he|his|her|is|was|they|with)\b/gi)||[]).length>(text.match(/\b(le|la|les|une?|des|et|il|elle|est|dans|avec|son|sa)\b/gi)||[]).length;
 const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():english()?'':castText();
-const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story and show its main characters (4 at most) and its important objects:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
+const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
 function sceneAuto(p){const i=isSample()?SAMPLEP.indexOf(p):-1;
   return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} faithfully (in French or English): « ${p.slice(0,1500)} »`;}
 const pk=p=>String(hash(p)),sheetKey=()=>bookId()+':sheet',pageKey=p=>bookId()+':p'+pk(p);
@@ -445,7 +383,7 @@ function showApproved(p){
   const none=t=>{img.classList.remove('ok');img.dataset.u='';img.removeAttribute('src');$('picmsg').textContent=t;};
   if(!m){none('Image pas encore créée.');return;}
   if(!m.ok){none('Image à valider par l’enseignant.');return;}
-  if(!urls.has(k)){none('Chargement de l’image…');urlFor(k).then(()=>{if(flare()&&pages[page]===p)showPicture();});return;}
+  if(!urls.has(k)){none('Chargement de l’image…');urlFor(k).then(()=>{if(pages[page]===p)showPicture();});return;}
   const u=urls.get(k);if(!u){none('Image absente de cet appareil.');return;}
   if(img.dataset.u!==u){img.classList.remove('ok');img.dataset.u=u;img.src=u;}$('picmsg').textContent='';}
 
@@ -456,8 +394,8 @@ async function whoAmI(){
   teacher=!!c&&(c.userRoles||[]).map(x=>String(x).toLowerCase()).includes('enseignant');
   const w=$('who');w.textContent='';const a=document.createElement('a'),t=document.createElement('span');
   if(c){t.textContent=teacher?`Connecté : ${c.userDetails}`:`${c.userDetails} n’a pas encore l’accès enseignant. Ouvrez d’abord votre lien d’invitation.`;a.href=LOGOUT;a.textContent='Se déconnecter';}
-  else{t.textContent='Connectez-vous pour créer des images.';a.href=LOGIN;a.textContent='Se connecter avec Microsoft';}
-  w.append(t,a);studioState();}
+  else{t.textContent='Réservé aux enseignants invités.';a.href=LOGIN;a.textContent='Se connecter avec Microsoft';}
+  w.append(t,a);$('studio').classList.toggle('locked',!teacher);$('clearImg').hidden=!teacher;studioState();}
 
 const ERR={forbidden:'Accès refusé : connectez-vous avec le compte enseignant invité.',not_configured:'Flare n’est pas encore relié : les réglages Azure manquent.',bad_request:'Demande refusée : la description est vide ou trop longue.',sheet_required:'La fiche des personnages manque ou n’est pas lisible.',daily_limit:'Limite d’images du jour atteinte. Réessayez demain.',filtered:'Le filtre de sécurité a refusé cette demande. Reformulez la description.',busy:'Trop de demandes à la fois. Attendez une minute puis réessayez.',bad_key:'La clé Azure est refusée. Vérifiez IMAGE_KEY.',bad_deployment:'Modèle introuvable. Vérifiez IMAGE_DEPLOYMENT et IMAGE_ENDPOINT.',timeout:'L’image a pris trop de temps. Elle a pu être facturée. Réessayez.',failed:'L’image n’a pas pu être créée. Réessayez.'};
 const say=t=>{$('stMsg').textContent=t;};
@@ -484,12 +422,12 @@ async function makePage(p,quiet){
     const blob=await ask({kind:'page',prompt:`${b.start.trim()}\n\n${(b.sheet==null?looks():b.sheet.replace(SHEET,'')).trim().slice(0,1800)}\n\nScene:\n${scene}`.slice(0,MAXP),ref:await toB64(ref)});
     const ok=await keep(k,blob);b.pages[id]={ok:false,ver};saveBooks();done=true;say('Image créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
   catch(e){say(ERR[e]||ERR.failed);}
-  working='';drawStudio();if(flare())showPicture();return done;}
+  working='';drawStudio();showPicture();return done;}
 const missing=()=>pages.filter((p,i)=>pages.indexOf(p)===i&&(!book().pages[pk(p)]||book().pages[pk(p)].ver!==book().ver));
 async function makeAll(){
   if(working)return;const list=missing(),id=bookId();if(!list.length)return;
   if(!confirm(`Créer ${list.length} image${list.length>1?'s':''} ? Chaque image est payante.`))return;
-  for(let i=0;i<list.length;i++){if(bookId()!==id||!flare())break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;}}
+  for(let i=0;i<list.length;i++){if(bookId()!==id)break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;}}
 
 function pic(box,k,alt,empty){urlFor(k).then(u=>{if(!box.isConnected)return;box.textContent='';if(u){const im=document.createElement('img');im.src=u;im.alt=alt;box.append(im);}else box.textContent=empty;});}
 function studioState(){
@@ -515,9 +453,7 @@ function drawStudio(){
     d.querySelector('.ok').onclick=()=>{const m=b.pages[id];if(!m)return;m.ok=!m.ok;saveBooks();studioState();showPicture();};
     box.append(d);pic(d.querySelector('.frame'),pageKey(p),`Illustration de la page ${i+1}`,'Pas encore d’image');});
   studioState();}
-function syncStudio(){const f=flare(),was=$('studio').hidden;$('eng').value=st.eng;$('studio').hidden=!(f&&st.ai);
-  $('castBox').hidden=$('privFree').hidden=$('prep').hidden=$('picbar').hidden=$('hintBox').hidden=f;$('privFlare').hidden=!f;
-  if(was&&!$('studio').hidden)drawStudio();}
+function syncStudio(){const was=$('studio').hidden;$('studio').hidden=!st.ai;if(was&&st.ai)drawStudio();}
 async function clearBook(){if(working||!confirm('Effacer la fiche et toutes les images Flare de ce livre ? Les refaire sera payant.'))return;
   const id=bookId();try{const d=await db();d.transaction('img','readwrite').objectStore('img').delete(IDBKeyRange.bound(id+':',id+':\uffff'));}catch(e){}
   for(const k of [...urls.keys()])if(k.startsWith(id+':')){const u=urls.get(k);if(u)URL.revokeObjectURL(u);urls.delete(k);blobs.delete(k);}
@@ -554,13 +490,12 @@ function syncUI(){
   $('font').value=st.font;$('autoNext').checked=st.auto;$('ai').checked=st.ai;syncStudio();
   for(const [id,f] of [['fs',v=>v+' px'],['ls',v=>Math.round(v*100)+' %'],['lh',v=>(+v).toFixed(1)],['rate',v=>'× '+(+v).toFixed(2)]]){$(id).value=st[id];$('o_'+id).textContent=f(st[id]);}
   document.querySelectorAll('#syMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.sy));
-  save();showPicture();updatePrep();
+  save();showPicture();
 }
 ['fs','ls','lh','rate'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;syncUI();});
 $('font').onchange=e=>{st.font=e.target.value;syncUI();};
 $('autoNext').onchange=e=>{st.auto=e.target.checked;syncUI();};
 $('ai').onchange=e=>{st.ai=e.target.checked;syncUI();};
-$('eng').onchange=e=>{st.eng=e.target.value;queue=[];if(flare())whoAmI();syncUI();pump();};
 $('syMode').onclick=e=>{const b=e.target.closest('button');if(b){st.sy=b.dataset.v;syncUI();}};
 
 /* ---------- édition ---------- */
@@ -568,11 +503,11 @@ let editing=false;
 function setEdit(on){editing=on;$('edit').classList.toggle('open',on);$('book').style.display=on?'none':'';$('editLb').textContent=on?'Retour au livre':'Modifier le texte';
   if(on){stopSpeech();$('src').value=text;$('src').focus();}}
 $('editBtn').onclick=()=>setEdit(!editing);
-$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();showCast();updatePrep();drawStudio();};
+$('apply').onclick=()=>{text=$('src').value;page=0;save();buildPages();setEdit(false);renderPage();drawStudio();};
 $('sample').onclick=()=>{$('src').value=SAMPLE;};
 $('fromV1').onclick=()=>{try{const s=JSON.parse(localStorage.getItem('lecteur-dys-v1')||'null');if(s&&s.text){$('src').value=s.text;return;}}catch(e){}$('src').value='';$('src').placeholder="Aucun texte trouvé dans le lecteur classique sur cet appareil.";};
 
-buildPages();syncUI();renderPage();showCast();drawStudio();if(flare())whoAmI();
+buildPages();syncUI();renderPage();drawStudio();whoAmI();purgeOld();
 }
 </script>
 </body>

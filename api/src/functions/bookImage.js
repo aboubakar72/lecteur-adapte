@@ -11,6 +11,13 @@ const TIMEOUT_MS = 43000; // Static Web Apps coupe les appels d'API à 45 s
 // Règle du projet : dessin animé uniquement. Ajoutée ici pour qu'aucune demande ne puisse l'enlever.
 const SAFE = 'MANDATORY STYLE, overrides any other style request above: 2D cartoon only, clean bold outlines, flat bright colours, simple rounded shapes, friendly cartoon faces. Never a photo, never photorealistic, never a realistic 3D render. If the reference image is not a cartoon, redraw it as a cartoon. Kind, calm and safe for young children. No text, letters, logos or watermarks in the image.';
 
+// Un enfant dessiné de face avait son dessin à l'envers : on montre la page par-dessus son épaule.
+const LOGIC = 'If a character reads, writes or draws, show the scene from behind, over the shoulder, so the book or drawing is the right way up both for the character and for the viewer. Never show a page or drawing upside down for the character using it. Objects, hands and tools must be used in a natural, correct way.';
+const ONLY = {
+  sheet: 'This is a reference sheet: isolated characters and objects only, on a plain background. No story scenes, no panels, no frames, no background landscape. Characters stand, facing the viewer, and wear all their usual clothes and accessories.',
+  page: 'One single full-frame scene. No panels, no comic grid, no split image. Use the reference sheet only for how characters and objects look, not for its layout.'
+};
+
 const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const reply = (status, body) => ({ status, headers, body: JSON.stringify(body) });
 
@@ -66,7 +73,7 @@ async function handler(request, context) {
 
   const q = (process.env.IMAGE_QUALITY || '').trim().toLowerCase();
   const fields = {
-    prompt: `${prompt}\n\n${SAFE}`, n: '1', size: '1536x1024',
+    prompt: `${prompt}\n\n${ONLY[kind]}\n${LOGIC}\n${SAFE}`, n: '1', size: '1536x1024',
     quality: ['low', 'medium', 'high'].includes(q) ? q : 'medium',
     output_format: 'jpeg', output_compression: '88'
   };
