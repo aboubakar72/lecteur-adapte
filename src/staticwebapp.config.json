@@ -20,6 +20,11 @@
   },
   "routes": [
     {
+      "route": "/api/assistant",
+      "methods": ["GET", "POST"],
+      "allowedRoles": ["enseignant"]
+    },
+    {
       "route": "/api/book-image",
       "methods": ["POST"],
       "allowedRoles": ["enseignant"]

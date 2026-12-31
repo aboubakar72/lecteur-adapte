@@ -28,6 +28,13 @@ Le modèle peut s'écarter de ces règles : la validation par l'enseignant reste
 ### Mes livres
 Les livres (texte, fiche, scènes, images) sont enregistrés automatiquement dans le navigateur de l'appareil. Un fichier `.livre` permet de les copier ou de les ouvrir ailleurs.
 
+### Assistant de l'enseignant
+- **Modèle :** `gpt-6-luna` (Sweden Central, Data Zone Standard : traitement dans l'Union européenne), dans la même ressource Foundry que Flare.
+- **Fonction :** `api/src/functions/assistant.js`, à l'adresse `/api/assistant`, réservée au rôle `enseignant`.
+- **Il propose** un texte, une fiche, une consigne ou des scènes. L'enseignant voit avant / après, puis accepte ou refuse. Il peut annuler.
+- **Il ne crée et ne valide aucune image**, et ne peut pas changer les règles ajoutées par le serveur.
+- Il ne voit pas les images. Ses textes peuvent contenir des erreurs : les relire, surtout les faits historiques.
+
 ## 2. Réglages de la Static Web App
 
 | Variable | Rôle |
@@ -38,6 +45,8 @@ Les livres (texte, fiche, scènes, images) sont enregistrés automatiquement dan
 | `IMAGE_QUALITY` | `low`, `medium` ou `high` ; `medium` par défaut |
 | `IMAGE_DAILY_LIMIT` | Images par jour ; 60 par défaut |
 | `IMAGE_API_VERSION` | Facultatif |
+| `ASSISTANT_DEPLOYMENT` | Nom du déploiement de l'assistant, ex. `gpt-6-luna` (obligatoire pour l'assistant) |
+| `ASSISTANT_DAILY_LIMIT` | Demandes par jour ; 200 par défaut |
 
 ## 3. Coût estimé
 
