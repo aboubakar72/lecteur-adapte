@@ -367,7 +367,7 @@ function saveBooks(){try{localStorage.setItem(SKEY,JSON.stringify(books));}catch
 /* la détection des noms ne connaît que le français : pour un texte anglais, Flare lit lui-même l'histoire */
 const english=()=>(text.match(/\b(the|and|she|he|his|her|is|was|they|with)\b/gi)||[]).length>(text.match(/\b(le|la|les|une?|des|et|il|elle|est|dans|avec|son|sa)\b/gi)||[]).length;
 const looks=()=>isSample()?PAUL.sheet.replace(SHEET,'').trim():english()?'':castText();
-const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story and show its main characters (4 at most) and its important objects:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
+const sheetAuto=()=>isSample()?PAUL.sheet:`${SHEET}\nRead this story only to find its main characters (4 at most) and its important objects. Draw them separately, do not draw the story scenes:\n« ${text.slice(0,2200)} »${looks()?`\nLooks to use:\n${looks()}`:''}`;
 function sceneAuto(p){const i=isSample()?SAMPLEP.indexOf(p):-1;
   return i>=0?PAUL.scenes[i]:`Illustrate this ${p===pages[0]?'story title':'paragraph'} faithfully (in French or English): « ${p.slice(0,1500)} »`;}
 const pk=p=>String(hash(p)),sheetKey=()=>bookId()+':sheet',pageKey=p=>bookId()+':p'+pk(p);
