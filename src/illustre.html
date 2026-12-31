@@ -114,7 +114,7 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
 #aiForm{display:grid;gap:4px 14px;grid-template-columns:1fr;margin-top:8px}
 @container(min-width:560px){#aiForm{grid-template-columns:repeat(3,1fr)}#aiForm .wide{grid-column:1/-1}}
 #aiForm input,#aiForm select{width:100%;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:#14203a}
-#aiMsg{min-height:24px;font-weight:500;color:#14203a!important}
+#imgMsg:empty{display:none}#aiMsg,#imgMsg{min-height:24px;font-weight:500;color:#14203a!important}
 #aiFoot{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;text-align:center}#aiFoot p{font-size:13px;line-height:1.5;margin:2px 0}
 .prop{border-top:1px solid var(--line);padding:14px 0}.prop h4{margin:0 0 8px;font-size:16px}
 .cmp{display:grid;gap:10px}@container(min-width:560px){.cmp.two{grid-template-columns:1fr 1fr}}
@@ -255,7 +255,9 @@ footer{max-width:1400px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--m
       <div class="who" id="who"></div>
       <div id="ai-box" hidden>
         <p>Assistant IA. Il propose, vous décidez. N'écrivez jamais le nom ni la situation d'un élève.</p>
-        <div class="row"><button class="b2" id="aiWrite" aria-expanded="false">Écrire une histoire</button><button class="b2" id="aiSimple">Simplifier ce texte</button><button class="b2" id="aiImages">Préparer les images</button><button class="b2" id="goStudio">Voir la fiche et les images</button></div>
+        <div class="row"><button class="b2" id="aiWrite" aria-expanded="false">Écrire une histoire</button><button class="b2" id="aiSimple">Simplifier ce texte</button><button class="b2" id="aiImages">Décrire les images</button></div>
+        <div class="row"><button class="b2 pri" id="aiAll">Créer toutes les images</button><button class="b2" id="goStudio">Voir la fiche et les images</button></div>
+        <p id="imgMsg" role="status"></p>
         <div id="aiForm" hidden>
           <div class="wide"><label for="aiTopic">Sujet de l'histoire</label><input id="aiTopic" maxlength="300" placeholder="Une tortue perdue sur la plage"></div>
           <div><label for="aiAge">Âge des élèves</label><select id="aiAge"><option value="6-7">6 à 7 ans</option><option value="8-9" selected>8 à 9 ans</option><option value="10-11">10 à 11 ans</option></select></div>
@@ -464,7 +466,7 @@ async function whoAmI(){
   if(teacher&&space)showModel();syncStudio();if(shelf)drawShelf();}
 
 const ERR={forbidden:'Accès refusé : connectez-vous avec le compte enseignant invité.',not_configured:'Flare n’est pas encore relié : les réglages Azure manquent.',bad_request:'Demande refusée : la description est vide ou trop longue.',sheet_required:'La fiche des personnages manque ou n’est pas lisible.',daily_limit:'Limite d’images du jour atteinte. Réessayez demain.',filtered:'Le filtre de sécurité a refusé cette demande. Reformulez la description.',busy:'Trop de demandes à la fois. Attendez une minute puis réessayez.',bad_key:'La clé Azure est refusée. Vérifiez IMAGE_KEY.',bad_deployment:'Modèle introuvable. Vérifiez IMAGE_DEPLOYMENT et IMAGE_ENDPOINT.',timeout:'L’image a pris trop de temps. Elle a pu être facturée. Réessayez.',failed:'L’image n’a pas pu être créée. Réessayez.'};
-const say=t=>{$('stMsg').textContent=t;};
+const say=t=>{$('stMsg').textContent=t;if(serie||$('imgMsg').textContent)$('imgMsg').textContent=t;};
 const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(b);});
 async function ask(body){
   let r;try{r=await fetch('/api/book-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw 'failed';}
@@ -479,36 +481,47 @@ async function setSheet(blob,b,k){const ok=await keep(k,blob);b.has=true;b.ok=fa
 async function makeSheet(){
   if(working)return;const b=book(),k=sheetKey();working='sheet';say('La fiche se dessine… (jusqu’à 45 secondes)');studioState();
   try{const ok=await setSheet(await ask({kind:'sheet',prompt:$('shTxt').value.trim().slice(0,MAXP)}),b,k);say('Fiche créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
-  catch(e){say(ERR[e]||ERR.failed);}
+  catch(e){lastErr=ERR[e]?e:'failed';say(ERR[e]||ERR.failed);}
   working='';drawStudio();}
 async function makePage(p,quiet){
   const b=book(),k=pageKey(p),id=pk(p),ver=b.ver,ref=await blobFor(sheetKey());
-  if(!ref){say(ERR.sheet_required);return false;}
+  if(!ref){lastErr='sheet_required';say(ERR.sheet_required);return false;}
   working=id;if(!quiet)say('L’image se dessine… (jusqu’à 45 secondes)');studioState();let done=false;
   try{const scene=(b.scenes[id]??sceneAuto(p)).trim();
     const blob=await ask({kind:'page',prompt:`${b.start.trim()}\n\n${(b.sheet==null?looks():b.sheet.replace(SHEET,'')).trim().slice(0,1800)}\n\nScene:\n${scene}`.slice(0,MAXP),ref:await toB64(ref)});
-    const ok=await keep(k,blob);b.pages[id]={ok:false,ver,t:Date.now()};saveBooks();done=true;say('Image créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
-  catch(e){say(ERR[e]||ERR.failed);}
+    const ok=await keep(k,blob);b.pages[id]={ok:false,ver,t:Date.now()};saveBooks();done=true;fails.delete(id);say('Image créée. Vérifiez-la puis validez-la.'+(ok?'':LOST));}
+  catch(e){lastErr=ERR[e]?e:'failed';say(ERR[e]||ERR.failed);}
   working='';drawStudio();showPicture();return done;}
 const missing=()=>pages.filter((p,i)=>pages.indexOf(p)===i&&(!book().pages[pk(p)]||book().pages[pk(p)].ver!==book().ver||book().pages[pk(p)].redo));
+/* toutes les images à la suite : une image refusée n'arrête pas les autres */
+let serie=null,lastErr='';const FATAL=['forbidden','not_configured','bad_key','bad_deployment','daily_limit','sheet_required'],PAUSE=65;
 async function makeAll(){
-  if(working)return;const id=bookId(),first=!book().has;let list=missing();if(!list.length)return;
-  if(!confirm(`Créer ${first?'la fiche des personnages et ':''}${list.length} image${list.length>1?'s':''} ? Chaque image est payante. Vous les validerez ensuite.`))return;
-  if(first){await makeSheet();if(bookId()!==id||!book().has)return;list=missing();}
-  let n=0;
-  for(let i=0;i<list.length;i++){if(bookId()!==id)break;say(`Image ${i+1} sur ${list.length} en cours…`);if(!await makePage(list[i],true))break;n++;}
-  if(n&&n===list.length)say(`${n>1?n+' images créées':'Image créée'}${first?', avec la fiche':''}. Vérifiez-les puis validez-les : les élèves ne voient que les images validées.`+($('stMsg').textContent.includes(LOST)?LOST:''));}
+  if(serie){serie.stop=true;serie.wake();studioState();return;}if(working)return;
+  const id=bookId(),first=!book().has;let list=missing();const again=!list.length;if(again)list=pages.filter((p,i)=>pages.indexOf(p)===i);if(!list.length)return;
+  const many=list.length>1?'s':'';if(!confirm(again?`Toutes les images existent déjà. Refaire les ${list.length} image${many} ? Les anciennes seront remplacées. Chaque image est payante.`:`Créer ${first?'la fiche des personnages et ':''}${list.length} image${many} ? Chaque image est payante. Vous les validerez ensuite.`))return;
+  const me=serie={stop:false,wake(){},wait:new Set(list.map(pk)),fail:new Map()},live=()=>!me.stop&&bookId()===id;let n=0,end='',lost=false;
+  /* trop de demandes à la minute : on patiente puis on reprend, deux fois au plus */
+  const turn=async(job,label)=>{for(let k=0;;k++){say(label+' (jusqu’à 45 secondes)');lastErr='';if(await job()){lost=lost||$('stMsg').textContent.includes(LOST);return true;}
+    if(lastErr!=='busy'||k===2||!live())return false;
+    working='wait';studioState();for(let t=PAUSE;t>0&&live();t--){say(`Azure limite le nombre d’images par minute. Reprise dans ${t} s…`);await new Promise(ok=>{me.wake=ok;setTimeout(ok,1000);});}
+    working='';if(!live())return false;}};
+  if(first&&!await turn(async()=>{await makeSheet();return !!book().has&&!lastErr;},'La fiche des personnages se dessine…'))end=lastErr||'stop';
+  for(let i=0;i<list.length&&!end&&live();i++){const k=pk(list[i]);me.wait.delete(k);
+    if(await turn(()=>makePage(list[i],true),`Image ${i+1} sur ${list.length} en cours…`))n++;else if(live()){me.fail.set(k,lastErr||'failed');if(FATAL.includes(lastErr)||lastErr==='busy')end=lastErr;}}
+  const stopped=me.stop,other=bookId()!==id;serie=null;fails=other?new Map():me.fail;studioState();if(other){say('Création arrêtée : le livre a changé.');return;}
+  const left=list.length-n;say(`${n} image${n>1?'s':''} sur ${list.length} créée${n>1?'s':''}${n&&first?', avec la fiche':''}.`+(stopped?' Création arrêtée.':'')+(end&&end!=='stop'?' '+(ERR[end]||ERR.failed):left&&!stopped?' Voyez le message sous chaque page manquante, puis relancez.':'')+(n?' Vérifiez puis validez : les élèves ne voient que les images validées.':'')+(lost?LOST:''));}
+let fails=new Map();
 
 function pic(box,k,alt,empty){urlFor(k).then(u=>{if(!box.isConnected)return;box.textContent='';if(u){const im=document.createElement('img');im.src=u;im.alt=alt;box.append(im);}else box.textContent=empty;});}
 function studioState(){
-  if($('studio').hidden)return;const b=book(),no=!teacher||!!working;
-  $('shGo').disabled=no;$('shImp').disabled=!!working;$('shOk').disabled=!b.has||b.ok||!!working;
+  if($('studio').hidden)return;const b=book(),no=!teacher||!!working||!!serie;
+  $('shGo').disabled=no;$('shImp').disabled=!!working||!!serie;$('shOk').disabled=!b.has||b.ok||!!working;
   $('shState').textContent=!b.has?'':b.ok?'Fiche validée':'À vérifier';
-  $('allGo').disabled=no||!missing().length;
+  const some=!!missing().length;['allGo','aiAll'].forEach(x=>{const g=$(x);g.disabled=serie?serie.stop:no;g.textContent=serie?(serie.stop?'Arrêt après cette image…':'Arrêter'):some?'Créer toutes les images':'Refaire toutes les images';});
   document.querySelectorAll('#shots .shot').forEach(d=>{const m=b.pages[d.dataset.k];
     d.querySelector('.go').disabled=no||!b.has;d.querySelector('.go').textContent=m?'Refaire l’image':'Créer l’image';
     d.querySelector('.ok').disabled=!m||!!working;d.querySelector('.ok').textContent=m&&m.ok?'Retirer du livre':'Valider l’image';
-    d.querySelector('.state').textContent=working===d.dataset.k?'En cours…':!m?'':(m.ok?'Validée':'À vérifier')+(m.ver!==b.ver?' (faite avec une ancienne fiche)':m.redo?' (scène modifiée : à refaire)':'');});
+    const ko=(serie?serie.fail:fails).get(d.dataset.k);d.querySelector('.state').textContent=working===d.dataset.k?'En cours…':serie&&serie.wait.has(d.dataset.k)?'En attente…':ko?ERR[ko]||ERR.failed:!m?'':(m.ok?'Validée':'À vérifier')+(m.ver!==b.ver?' (faite avec une ancienne fiche)':m.redo?' (scène modifiée : à refaire)':'');});
   aiState();
 }
 function drawStudio(){
@@ -534,7 +547,7 @@ $('shTxt').oninput=()=>{book().sheet=$('shTxt').value;saveBooks();};
 $('stTxt').oninput=()=>{book().start=$('stTxt').value;saveBooks();};
 $('stReset').onclick=()=>{book().start=START;saveBooks();$('stTxt').value=START;};
 $('shAuto').onclick=()=>{book().sheet=null;saveBooks();$('shTxt').value=sheetAuto();};
-$('shGo').onclick=makeSheet;$('allGo').onclick=makeAll;
+$('shGo').onclick=makeSheet;$('allGo').onclick=makeAll;$('aiAll').onclick=()=>{$('imgMsg').textContent=' ';makeAll().then(()=>{if($('imgMsg').textContent===' ')$('imgMsg').textContent='';});};
 $('shOk').onclick=()=>{const b=book();b.ok=true;saveBooks();say('Fiche validée. Vous pouvez créer les pages.');studioState();};
 $('shImp').onclick=()=>$('shFile').click();
 $('shFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||working)return;const b=book(),k=sheetKey();
@@ -577,10 +590,10 @@ const AERR={forbidden:ERR.forbidden,not_configured:'L’assistant n’est pas en
 let props=[],undo=[];const aiSay=t=>{$('aiMsg').textContent=t;};
 const sheetNow=()=>{const b=book();return b.sheet==null?looks():b.sheet.replace(SHEET,'').trim();};
 const sceneNow=p=>book().scenes[pk(p)]??(isSample()&&SAMPLEP.includes(p)?sceneAuto(p):'');
-function aiState(){const no=!teacher||!!working;['aiGo','aiSimple','aiImages','aiAsk'].forEach(i=>$(i).disabled=no);
+function aiState(){const no=!teacher||!!working||!!serie;['aiGo','aiSimple','aiImages','aiAsk'].forEach(i=>$(i).disabled=no);
   $('aiUndo').hidden=!undo.some(u=>u.id===cur);$('aiUndo').disabled=!!working;$('props').querySelectorAll('button').forEach(x=>x.disabled=!!working);}
 async function assist(action,extra){
-  if(working)return;const id=cur,t=text;props=[];drawProps();working='ai';studioState();aiSay('L’assistant réfléchit… (jusqu’à 45 secondes)');let err='',j={};
+  if(working||serie)return;const id=cur,t=text;props=[];drawProps();working='ai';studioState();aiSay('L’assistant réfléchit… (jusqu’à 45 secondes)');let err='',j={};
   try{const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...(action==='write'?{}:{text,sheet:sheetNow(),start:book().start,scenes:pages.map(sceneNow)}),...extra})});
     try{j=await r.json();}catch(e){}if(!r.ok||typeof j.reply!=='string')err=r.status===401?'forbidden':r.status===504?'timeout':(j.error||'failed');}catch(e){err='failed';}
   working='';
@@ -607,7 +620,7 @@ async function moveText(b,t){const a=split(text),n=split(t);if(a.length!==n.leng
     if(b.pages[o]&&!b.pages[k]){const x=await blobFor(cur+':p'+o);if(x){await keep(cur+':p'+k,x);b.pages[k]={...b.pages[o],ok:false};}}}}
 async function accept(list){
   if(working)return;const nb=list.find(q=>q.kind==='new');props=props.filter(q=>!list.includes(q));
-  if(nb){drawProps();showBook(freshId(nb.after),nb.after);aiSay('Livre créé. Relisez-le, puis cliquez sur « Préparer les images ».');return;}
+  if(nb){drawProps();showBook(freshId(nb.after),nb.after);aiSay('Livre créé. Relisez-le, puis cliquez sur « Créer toutes les images ».');return;}
   const b=book(),id=cur,kinds=new Set(list.map(q=>q.kind));working='ai';studioState();
   undo.push({id,text,sheet:b.sheet,start:b.start,scenes:{...b.scenes},pages:JSON.parse(JSON.stringify(b.pages))});if(undo.length>20)undo.shift();
   let t=null;for(const q of list){if(q.kind==='sheet')b.sheet=SHEET+'\n'+q.after;else if(q.kind==='start')b.start=q.after;else if(q.kind==='scene'){b.scenes[q.k]=q.after;if(b.pages[q.k])b.pages[q.k].redo=true;}else if(q.kind==='text'){t=q.after;await moveText(b,t);}}
